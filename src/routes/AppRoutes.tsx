@@ -1,14 +1,19 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+
 import DashboardPage from "../pages/DashboardPage";
 import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
+
 import AddRoomPage from "../pages/AddRoomPage";
 import AdminReservationsPage from "../pages/AdminReservationsPage";
 import MyBookingsPage from "../pages/MyBookingsPage";
 import RoomsPage from "../pages/RoomsPage";
 import RoomAvailabilityPage from "../pages/RoomAvailabilityPage";
 import RoomDetailsPage from "../pages/RoomDetailsPage";
+
 import { ProtectedRoute } from "./ProtectedRoute";
 
 function AppRoutes() {
@@ -20,6 +25,18 @@ function AppRoutes() {
 
       <Route path="/login" element={<LoginPage />} />
 
+      {/* CSYNC-29: Public password-recovery routes */}
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage />}
+      />
+
+      <Route
+        path="/reset-password"
+        element={<ResetPasswordPage />}
+      />
+
+      {/* Routes requiring authentication */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/rooms" element={<RoomsPage />} />
@@ -28,6 +45,7 @@ function AppRoutes() {
         <Route path="/my-bookings" element={<MyBookingsPage />} />
       </Route>
 
+      {/* Administrator-only routes */}
       <Route element={<ProtectedRoute requiredRole="admin" />}>
         <Route path="/admin/rooms/new" element={<AddRoomPage />} />
         <Route path="/admin/reservations" element={<AdminReservationsPage />} />
