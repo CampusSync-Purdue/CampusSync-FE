@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { CancelReservationButton } from "../components/reservations/CancelReservationButton";
 import { cancelMyReservation, getMyReservations } from "../services/api";
@@ -35,17 +36,19 @@ function StatusBadge({ status }: { status: ReservationStatus }) {
 
 type BookingCardProps = {
   reservation: Reservation;
+  now: number;
   onCancelled?: (reservation: Reservation) => void;
 };
 
 function BookingCard({
   reservation,
+  now,
   onCancelled,
 }: BookingCardProps) {
   const canCancel =
     reservation.status === "active" &&
     reservation.timeframe === "upcoming" &&
-    new Date(reservation.startTime).getTime() > Date.now();
+    new Date(reservation.startTime).getTime() > now;
 
   return (
     <li className="rounded-lg bg-white p-6 shadow">
@@ -89,6 +92,7 @@ type BookingSectionProps = {
   title: string;
   reservations: Reservation[];
   emptyMessage: string;
+  now: number;
   onCancelled?: (reservation: Reservation) => void;
 };
 
@@ -96,6 +100,7 @@ function BookingSection({
   title,
   reservations,
   emptyMessage,
+  now,
   onCancelled,
 }: BookingSectionProps) {
   return (
@@ -112,6 +117,7 @@ function BookingSection({
             <BookingCard
               key={reservation.id}
               reservation={reservation}
+              now={now}
               onCancelled={onCancelled}
             />
           ))}
@@ -138,6 +144,22 @@ function MyBookingsPage() {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  // Capture the current time without calling Date.now() during render.
+  const [now, setNow] = useState(() => Date.now());
+
+  // Refresh the current time every 30 seconds.
+  // This prevents cancellation buttons from remaining visible
+  // after the reservation has started.
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, 30_000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
   useEffect(() => {
     async function loadReservations() {
       try {
@@ -149,7 +171,7 @@ function MyBookingsPage() {
       }
     }
 
-    loadReservations();
+    void loadReservations();
   }, []);
 
   /**
@@ -213,6 +235,7 @@ function MyBookingsPage() {
             title="Upcoming"
             reservations={reservations.upcoming}
             emptyMessage="You have no upcoming bookings."
+            now={now}
             onCancelled={handleCancelled}
           />
 
@@ -220,6 +243,7 @@ function MyBookingsPage() {
             title="History"
             reservations={reservations.past}
             emptyMessage="You have no past bookings."
+            now={now}
           />
         </>
       ) : null}
