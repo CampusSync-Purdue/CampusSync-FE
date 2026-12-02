@@ -1,14 +1,20 @@
+
 import type { Room } from "../types/room";
 import {
   CancelReservationError,
+  type AdminReservation,
+  type AdminReservationQuery,
   type CancelReservationSuccess,
   type GroupedReservations,
 } from "../types/reservation";
 import { authHeaders } from "./authToken";
 import {
   CreateRoomError,
+  RoomManagementError,
+  type AdminRoom,
   type CreateRoomSuccess,
   type NewRoomRequest,
+  type RoomManagementSuccess,
 } from "../types/adminRoom";
 import {
   AvailabilitySearchError,
@@ -165,27 +171,52 @@ export async function createRoom(
 }
 
 /**
- * Reads every reservation, for administrators (US-15).
+ * Reads reservations for administrators (CSYNC-24 / US-15), filtered and
+ * sorted by the backend. Empty filters are left out of the query.
  *
- * Provisional: CSYNC-24 owns the administrator reservation view. This exists
- * so the cancellation action has something to act on.
+ * @throws Error carrying the backend's message when there is one.
  */
-export async function getAllReservations(): Promise<GroupedReservations> {
+export async function getAllReservations(
+  query: AdminReservationQuery,
+): Promise<AdminReservation[]> {
+  const params = new URLSearchParams({
+    sort: query.sort,
+    order: query.order,
+  });
+
+  if (query.date) {
+    params.set("date", query.date);
+  }
+
+  if (query.roomId) {
+    params.set("roomId", query.roomId);
+  }
+
+  if (query.status) {
+    params.set("status", query.status);
+  }
+
   const response = await fetch(
-    `${API_BASE_URL}/api/reservations`,
+    `${API_BASE_URL}/api/reservations?${params}`,
     { headers: authHeaders() },
   );
 
+  const body = await response.json().catch(() => null);
+
   if (!response.ok) {
-    throw new Error("Failed to fetch reservations");
+    throw new Error(
+      typeof body?.message === "string" && body.message
+        ? body.message
+        : "Unable to load reservations. Please try again.",
+    );
   }
 
-  return response.json();
+  return (body as { reservations: AdminReservation[] }).reservations;
 }
 
 /**
- * Cancels a reservation as an administrator (US-16). The record is kept and
- * its status becomes cancelled.
+ * Cancels a reservation as an administrator (US-16).
+ * The record is kept and its status becomes cancelled.
  *
  * @throws CancelReservationError with the backend's message.
  */
@@ -194,7 +225,10 @@ export async function cancelReservation(
 ): Promise<CancelReservationSuccess> {
   const response = await fetch(
     `${API_BASE_URL}/api/reservations/${reservationId}/cancel`,
-    { method: "POST", headers: authHeaders() },
+    {
+      method: "POST",
+      headers: authHeaders(),
+    },
   );
 
   const body = await response.json().catch(() => null);
@@ -209,9 +243,9 @@ export async function cancelReservation(
 }
 
 /**
- * Cancels the authenticated user's own upcoming active reservation.
- *
  * CSYNC-21 — Cancel my reservation (US-12).
+ *
+ * Cancels the authenticated user's own upcoming active reservation.
  *
  * The backend verifies that:
  * - The reservation belongs to the authenticated user.
@@ -243,4 +277,104 @@ export async function cancelMyReservation(
   }
 
   return body as CancelReservationSuccess;
+}
+
+/**
+ * CSYNC-23: Returns all rooms for administrator management,
+ * including inactive rooms.
+ */
+export async function getAdminRooms(): Promise<AdminRoom[]> {
+  const response = await fetch(`${API_BASE_URL}/api/rooms/admin`, {
+    headers: authHeaders(),
+  });
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new RoomManagementError(
+      body?.message ?? "Unable to load rooms. Please try again.",
+    );
+  }
+
+  return body as AdminRoom[];
+}
+
+/**
+ * CSYNC-23: Retrieves one room for administrator editing.
+ */
+export async function getAdminRoomById(
+  roomId: string,
+): Promise<AdminRoom> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/rooms/admin/${encodeURIComponent(roomId)}`,
+    {
+      headers: authHeaders(),
+    },
+  );
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new RoomManagementError(
+      body?.message ?? "Unable to load the room. Please try again.",
+    );
+  }
+
+  return body as AdminRoom;
+}
+
+/**
+ * CSYNC-23: Updates a room without changing its active status.
+ */
+export async function updateRoom(
+  roomId: string,
+  room: NewRoomRequest,
+): Promise<RoomManagementSuccess> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/rooms/${encodeURIComponent(roomId)}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders(),
+      },
+      body: JSON.stringify(room),
+    },
+  );
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new RoomManagementError(
+      body?.message ?? "Unable to update the room. Please try again.",
+      body?.errors ?? {},
+    );
+  }
+
+  return body as RoomManagementSuccess;
+}
+
+/**
+ * CSYNC-23: Deactivates a room without deleting reservation history.
+ */
+export async function deactivateRoom(
+  roomId: string,
+): Promise<RoomManagementSuccess> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/rooms/${encodeURIComponent(roomId)}/deactivate`,
+    {
+      method: "POST",
+      headers: authHeaders(),
+    },
+  );
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new RoomManagementError(
+      body?.message ?? "Unable to deactivate the room. Please try again.",
+    );
+  }
+
+  return body as RoomManagementSuccess;
 }
