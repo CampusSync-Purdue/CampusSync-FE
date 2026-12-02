@@ -1,3 +1,4 @@
+
 import type { Room } from "../types/room";
 import {
   CancelReservationError,
@@ -178,7 +179,10 @@ export async function createRoom(
 export async function getAllReservations(
   query: AdminReservationQuery,
 ): Promise<AdminReservation[]> {
-  const params = new URLSearchParams({ sort: query.sort, order: query.order });
+  const params = new URLSearchParams({
+    sort: query.sort,
+    order: query.order,
+  });
 
   if (query.date) {
     params.set("date", query.date);
@@ -211,8 +215,8 @@ export async function getAllReservations(
 }
 
 /**
- * Cancels a reservation as an administrator (US-16). The record is kept and
- * its status becomes cancelled.
+ * Cancels a reservation as an administrator (US-16).
+ * The record is kept and its status becomes cancelled.
  *
  * @throws CancelReservationError with the backend's message.
  */
@@ -221,7 +225,10 @@ export async function cancelReservation(
 ): Promise<CancelReservationSuccess> {
   const response = await fetch(
     `${API_BASE_URL}/api/reservations/${reservationId}/cancel`,
-    { method: "POST", headers: authHeaders() },
+    {
+      method: "POST",
+      headers: authHeaders(),
+    },
   );
 
   const body = await response.json().catch(() => null);
@@ -235,6 +242,42 @@ export async function cancelReservation(
   return body as CancelReservationSuccess;
 }
 
+/**
+ * CSYNC-21 — Cancel my reservation (US-12).
+ *
+ * Cancels the authenticated user's own upcoming active reservation.
+ *
+ * The backend verifies that:
+ * - The reservation belongs to the authenticated user.
+ * - The reservation is active.
+ * - The reservation has not started.
+ *
+ * The record is preserved with status 'cancelled', and its time slot
+ * becomes available for another reservation.
+ *
+ * @throws CancelReservationError with the backend's error message.
+ */
+export async function cancelMyReservation(
+  reservationId: string,
+): Promise<CancelReservationSuccess> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/reservations/me/${encodeURIComponent(reservationId)}/cancel`,
+    {
+      method: "POST",
+      headers: authHeaders(),
+    },
+  );
+
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new CancelReservationError(
+      body?.message ?? "Unable to cancel your reservation. Please try again.",
+    );
+  }
+
+  return body as CancelReservationSuccess;
+}
 
 /**
  * CSYNC-23: Returns all rooms for administrator management,
@@ -259,10 +302,14 @@ export async function getAdminRooms(): Promise<AdminRoom[]> {
 /**
  * CSYNC-23: Retrieves one room for administrator editing.
  */
-export async function getAdminRoomById(roomId: string): Promise<AdminRoom> {
+export async function getAdminRoomById(
+  roomId: string,
+): Promise<AdminRoom> {
   const response = await fetch(
     `${API_BASE_URL}/api/rooms/admin/${encodeURIComponent(roomId)}`,
-    { headers: authHeaders() },
+    {
+      headers: authHeaders(),
+    },
   );
 
   const body = await response.json().catch(() => null);
