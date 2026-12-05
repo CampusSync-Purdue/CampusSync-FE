@@ -1,5 +1,9 @@
 import { useState, type ChangeEvent, type FormEvent } from "react"
 import { Link, Navigate, useNavigate } from "react-router-dom"
+import { AuthLayout } from "../components/layout/AuthLayout"
+import { Alert } from "../components/ui/Alert"
+import { Button } from "../components/ui/Button"
+import { Field, TextInput } from "../components/ui/Field"
 import { useAuth } from "../hooks/useAuth"
 import type { LoginCredentials } from "../types/auth"
 
@@ -70,105 +74,71 @@ function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-6 py-12 text-slate-950">
-      <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 sm:p-10">
-
-        <p className="text-sm font-medium tracking-wide text-slate-500">
-          CAMPUSSYNC
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to reserve rooms and manage your bookings."
+      footer={
+        <p>
+          New to CampusSync?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+          >
+            Create an account
+          </Link>
         </p>
+      }
+    >
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        <Field label="Email" htmlFor="email">
+          <TextInput
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={credentials.email}
+            onChange={handleChange}
+            placeholder="you@school.edu"
+            disabled={isSubmitting}
+          />
+        </Field>
 
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-          Welcome back
-        </h1>
-
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Sign in to manage your campus spaces.
-        </p>
-
-        <form
-          className="mt-8 space-y-5"
-          onSubmit={handleSubmit}
-          noValidate
-        >
-
-          {/* Email field */}
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={credentials.email}
-              onChange={handleChange}
-              className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-              placeholder="you@school.edu"
-              disabled={isSubmitting}
-            />
-          </div>
-
-          {/* Password field */}
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-
-            <input
+        <div>
+          <Field label="Password" htmlFor="password">
+            <TextInput
               id="password"
               name="password"
               type="password"
               autoComplete="current-password"
               value={credentials.password}
               onChange={handleChange}
-              className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
               placeholder="Enter your password"
               disabled={isSubmitting}
             />
+          </Field>
 
-            {/* CSYNC-29: Forgot Password link */}
-            <Link
-              to="/forgot-password"
-              className="mt-2 block text-right text-sm font-medium text-slate-700 transition hover:text-slate-950 hover:underline"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <Link
+            to="/forgot-password"
+            className="mt-2 block text-right text-sm font-medium text-brand-600 transition hover:text-brand-700 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
-          {/* Error message */}
-          {error && (
-            <p
-              role="alert"
-              className="text-sm leading-5 text-amber-700"
-            >
-              {error}
-            </p>
+        {error && <Alert tone="critical">{error}</Alert>}
+
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          {isSubmitting && (
+            <span
+              aria-hidden="true"
+              className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+            />
           )}
 
-          {/* Sign-in button */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-          >
-            {isSubmitting && (
-              <span className="mr-2 size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-            )}
-
-            {isSubmitting ? "Signing in…" : "Sign in"}
-          </button>
-
-        </form>
-      </section>
-    </main>
+          {isSubmitting ? "Signing in\u2026" : "Sign in"}
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }
 

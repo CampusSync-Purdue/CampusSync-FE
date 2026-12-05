@@ -5,6 +5,10 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "../validation/registerValidation";
+import { AuthLayout } from "../components/layout/AuthLayout";
+import { Alert } from "../components/ui/Alert";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { Field, TextInput } from "../components/ui/Field";
 
 type PasswordFieldErrors = {
   newPassword?: string;
@@ -112,181 +116,127 @@ function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-6 py-12 text-slate-950">
-      <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 sm:p-10">
-        <p className="text-sm font-medium tracking-wide text-slate-500">
-          CAMPUSSYNC
-        </p>
+    <AuthLayout
+      title={
+        isSuccessful
+          ? "Password reset successful"
+          : !hasValidTokenFormat
+            ? "Invalid reset link"
+            : "Reset your password"
+      }
+      description={
+        isSuccessful || !hasValidTokenFormat
+          ? undefined
+          : "Choose a new password for your CampusSync account."
+      }
+      footer={
+        isSuccessful || !hasValidTokenFormat ? undefined : (
+          <Link
+            to="/login"
+            className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+          >
+            Back to sign in
+          </Link>
+        )
+      }
+    >
+      {isSuccessful ? (
+        <div className="space-y-5">
+          <p role="status" className="text-sm leading-6 text-ink-muted">
+            Your password has been reset successfully. You can now sign in with
+            your new password.
+          </p>
 
-        {isSuccessful ? (
-          <>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Password reset successful
-            </h1>
+          <ButtonLink to="/login" className="w-full">
+            Go to sign in
+          </ButtonLink>
+        </div>
+      ) : !hasValidTokenFormat ? (
+        <div className="space-y-5">
+          <p role="alert" className="text-sm leading-6 text-ink-muted">
+            This password-reset link is invalid or missing. Please request a new
+            link.
+          </p>
 
-            <p role="status" className="mt-4 text-sm leading-6 text-slate-600">
-              Your password has been reset successfully.
-              You can now sign in with your new password.
-            </p>
+          <ButtonLink to="/forgot-password" className="w-full">
+            Request a new link
+          </ButtonLink>
+        </div>
+      ) : (
+        <>
+          <p className="-mt-3 mb-6 text-xs leading-5 text-ink-muted">
+            Use {PASSWORD_MIN_LENGTH}\u2013{PASSWORD_MAX_LENGTH} characters,
+            including uppercase and lowercase letters and at least one number.
+          </p>
 
-            <Link
-              to="/login"
-              className="mt-8 flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+            <Field
+              label="New password"
+              htmlFor="new-password"
+              error={fieldErrors.newPassword}
             >
-              Go to sign in
-            </Link>
-          </>
-        ) : !hasValidTokenFormat ? (
-          <>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Invalid reset link
-            </h1>
-
-            <p role="alert" className="mt-4 text-sm leading-6 text-slate-600">
-              This password-reset link is invalid or missing.
-              Please request a new link.
-            </p>
-
-            <Link
-              to="/forgot-password"
-              className="mt-8 flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
-            >
-              Request a new link
-            </Link>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Reset your password
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Choose a new password for your CampusSync account.
-            </p>
-
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              Use 8–128 characters, including uppercase and lowercase
-              letters and at least one number.
-            </p>
-
-            <form
-              className="mt-8 space-y-5"
-              onSubmit={handleSubmit}
-              noValidate
-            >
-              <div>
-                <label
-                  htmlFor="new-password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  New password
-                </label>
-
-                <input
-                  id="new-password"
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(event) => {
-                    setNewPassword(event.target.value);
-                    setFieldErrors((current) => ({
-                      ...current,
-                      newPassword: undefined,
-                    }));
-                    setRequestError("");
-                  }}
-                  disabled={isSubmitting}
-                  aria-invalid={Boolean(fieldErrors.newPassword)}
-                  aria-describedby={
-                    fieldErrors.newPassword
-                      ? "new-password-error"
-                      : undefined
-                  }
-                  className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-                  placeholder="Enter a new password"
-                />
-
-                {fieldErrors.newPassword && (
-                  <p
-                    id="new-password-error"
-                    role="alert"
-                    className="mt-2 text-sm text-amber-700"
-                  >
-                    {fieldErrors.newPassword}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="confirm-password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Confirm new password
-                </label>
-
-                <input
-                  id="confirm-password"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => {
-                    setConfirmPassword(event.target.value);
-                    setFieldErrors((current) => ({
-                      ...current,
-                      confirmPassword: undefined,
-                    }));
-                    setRequestError("");
-                  }}
-                  disabled={isSubmitting}
-                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                  aria-describedby={
-                    fieldErrors.confirmPassword
-                      ? "confirm-password-error"
-                      : undefined
-                  }
-                  className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-                  placeholder="Confirm your new password"
-                />
-
-                {fieldErrors.confirmPassword && (
-                  <p
-                    id="confirm-password-error"
-                    role="alert"
-                    className="mt-2 text-sm text-amber-700"
-                  >
-                    {fieldErrors.confirmPassword}
-                  </p>
-                )}
-              </div>
-
-              {requestError && (
-                <p role="alert" className="text-sm leading-5 text-amber-700">
-                  {requestError}
-                </p>
-              )}
-
-              <button
-                type="submit"
+              <TextInput
+                id="new-password"
+                name="newPassword"
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(event) => {
+                  setNewPassword(event.target.value);
+                  setFieldErrors((current) => ({
+                    ...current,
+                    newPassword: undefined,
+                  }));
+                  setRequestError("");
+                }}
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-              >
-                {isSubmitting ? "Resetting password..." : "Reset password"}
-              </button>
-            </form>
+                invalid={Boolean(fieldErrors.newPassword)}
+                aria-describedby={
+                  fieldErrors.newPassword ? "new-password-error" : undefined
+                }
+                placeholder="Enter a new password"
+              />
+            </Field>
 
-            <Link
-              to="/login"
-              className="mt-6 block text-center text-sm font-medium text-slate-700 hover:text-slate-950 hover:underline"
+            <Field
+              label="Confirm new password"
+              htmlFor="confirm-password"
+              error={fieldErrors.confirmPassword}
             >
-              Back to sign in
-            </Link>
-          </>
-        )}
-      </section>
-    </main>
+              <TextInput
+                id="confirm-password"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  setFieldErrors((current) => ({
+                    ...current,
+                    confirmPassword: undefined,
+                  }));
+                  setRequestError("");
+                }}
+                disabled={isSubmitting}
+                invalid={Boolean(fieldErrors.confirmPassword)}
+                aria-describedby={
+                  fieldErrors.confirmPassword
+                    ? "confirm-password-error"
+                    : undefined
+                }
+                placeholder="Confirm your new password"
+              />
+            </Field>
+
+            {requestError && <Alert tone="critical">{requestError}</Alert>}
+
+            <Button type="submit" disabled={isSubmitting} className="w-full">
+              {isSubmitting ? "Resetting password..." : "Reset password"}
+            </Button>
+          </form>
+        </>
+      )}
+    </AuthLayout>
   );
 }
 

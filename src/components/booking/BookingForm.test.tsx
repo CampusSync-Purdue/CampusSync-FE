@@ -200,10 +200,10 @@ describe("BookingForm", () => {
 
     const bookedBlock = screen.getByRole("button", { name: "10:00 AM to 10:30 AM, booked" });
     expect((bookedBlock as HTMLButtonElement).disabled).toBe(true);
-    expect(bookedBlock.className).toContain("bg-red-500");
+    expect(bookedBlock.className).toContain("bg-rose-400");
     expect(screen.getByRole("button", { name: "10:30 AM to 11:00 AM, booked" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "11:00 AM to 11:30 AM, available" }).className).toContain(
-      "bg-green-500",
+      "bg-emerald-400",
     );
 
     expect(selectValues("Start time")).not.toContain("10:00");
@@ -227,9 +227,9 @@ describe("BookingForm", () => {
 
     const mine = screen.getByRole("button", { name: "10:00 AM to 10:30 AM, your booking" });
     expect((mine as HTMLButtonElement).disabled).toBe(true);
-    expect(mine.className).toContain("bg-purple-500");
+    expect(mine.className).toContain("bg-violet-400");
     expect(screen.getByRole("button", { name: "12:00 PM to 12:30 PM, booked" }).className).toContain(
-      "bg-red-500",
+      "bg-rose-400",
     );
     expect(screen.getByText("Your booking")).toBeTruthy();
   });
