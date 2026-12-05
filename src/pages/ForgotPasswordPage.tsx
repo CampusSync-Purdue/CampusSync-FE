@@ -5,6 +5,10 @@ import {
   requestPasswordReset,
 } from "../services/passwordResetService";
 import { EMAIL_MAX_LENGTH } from "../validation/registerValidation";
+import { AuthLayout } from "../components/layout/AuthLayout";
+import { Alert } from "../components/ui/Alert";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { Field, TextInput } from "../components/ui/Field";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
@@ -46,111 +50,74 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-6 py-12 text-slate-950">
-      <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 sm:p-10">
-        <p className="text-sm font-medium tracking-wide text-slate-500">
-          CAMPUSSYNC
-        </p>
+    <AuthLayout
+      title={isSubmitted ? "Check your email" : "Forgot your password?"}
+      description={
+        isSubmitted
+          ? undefined
+          : "Enter your email address and we will send you instructions to reset your password."
+      }
+      footer={
+        isSubmitted ? undefined : (
+          <Link
+            to="/login"
+            className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+          >
+            Back to sign in
+          </Link>
+        )
+      }
+    >
+      {isSubmitted ? (
+        <div className="space-y-5">
+          <p role="status" className="text-sm leading-6 text-ink-muted">
+            {PASSWORD_RESET_REQUEST_MESSAGE}
+          </p>
 
-        {isSubmitted ? (
-          <>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Check your email
-            </h1>
+          <p className="text-sm leading-6 text-ink-muted">
+            If you receive a reset email, follow the link within 30 minutes to
+            choose a new password.
+          </p>
 
-            <p
-              role="status"
-              className="mt-4 text-sm leading-6 text-slate-600"
-            >
-              {PASSWORD_RESET_REQUEST_MESSAGE}
-            </p>
+          <ButtonLink to="/login" className="w-full">
+            Back to sign in
+          </ButtonLink>
+        </div>
+      ) : (
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <Field label="Email address" htmlFor="reset-email">
+            <TextInput
+              id="reset-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError("");
+              }}
+              disabled={isSubmitting}
+              maxLength={EMAIL_MAX_LENGTH}
+              placeholder="you@school.edu"
+              invalid={Boolean(error)}
+              aria-describedby={error ? "reset-email-error" : undefined}
+            />
+          </Field>
 
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              If you receive a reset email, follow the link within
-              30 minutes to choose a new password.
-            </p>
+          {error && (
+            <Alert tone="critical">
+              <span id="reset-email-error">{error}</span>
+            </Alert>
+          )}
 
-            <Link
-              to="/login"
-              className="mt-8 flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
-            >
-              Back to sign in
-            </Link>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Forgot your password?
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Enter your email address and we will send you instructions
-              to reset your password.
-            </p>
-
-            <form
-              className="mt-8 space-y-5"
-              onSubmit={handleSubmit}
-              noValidate
-            >
-              <div>
-                <label
-                  htmlFor="reset-email"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Email address
-                </label>
-
-                <input
-                  id="reset-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    setError("");
-                  }}
-                  disabled={isSubmitting}
-                  maxLength={EMAIL_MAX_LENGTH}
-                  placeholder="you@school.edu"
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "reset-email-error" : undefined}
-                  className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-                />
-              </div>
-
-              {error && (
-                <p
-                  id="reset-email-error"
-                  role="alert"
-                  className="text-sm leading-5 text-amber-700"
-                >
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-              >
-                {isSubmitting
-                  ? "Sending instructions..."
-                  : "Send reset instructions"}
-              </button>
-            </form>
-
-            <Link
-              to="/login"
-              className="mt-6 block text-center text-sm font-medium text-slate-700 hover:text-slate-950 hover:underline"
-            >
-              Back to sign in
-            </Link>
-          </>
-        )}
-      </section>
-    </main>
+          <Button type="submit" disabled={isSubmitting} className="w-full">
+            {isSubmitting
+              ? "Sending instructions..."
+              : "Send reset instructions"}
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }
 

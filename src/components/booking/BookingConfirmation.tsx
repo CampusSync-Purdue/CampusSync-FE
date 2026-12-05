@@ -1,10 +1,14 @@
-import { Link } from "react-router-dom";
 import type { ReservationConfirmation } from "../../types/reservation";
 import {
   campusTimeZoneName,
   formatCampusDate,
   formatCampusTime,
 } from "../../utils/campusTime";
+import { Badge } from "../ui/Badge";
+import { MastodonCelebration } from "./MastodonCelebration";
+import { Button, ButtonLink } from "../ui/Button";
+import { Card, CardBody } from "../ui/Card";
+import { toneForStatus } from "../../utils/statusTone";
 
 interface BookingConfirmationProps {
   reservation: ReservationConfirmation;
@@ -26,58 +30,115 @@ function BookingConfirmation({
   const zone = campusTimeZoneName(new Date(reservation.startTime));
 
   return (
-    <section
-      aria-labelledby="booking-confirmation-heading"
-      className="rounded-lg bg-white p-8 shadow"
-    >
-      <h2
-        id="booking-confirmation-heading"
-        className="mb-2 text-2xl font-bold text-slate-900"
-      >
-        Booking confirmed
-      </h2>
+    <Card as="section" className="overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full bg-gradient-to-r from-positive to-brand-500"
+      />
 
-      <p role="status" className="mb-6 text-green-700">
-        {message}
-      </p>
+      <MastodonCelebration />
 
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 text-slate-700">
-        <dt className="font-semibold text-slate-900">Room</dt>
-        <dd>{reservation.roomName}</dd>
-
-        <dt className="font-semibold text-slate-900">Location</dt>
-        <dd>{reservation.roomLocation}</dd>
-
-        <dt className="font-semibold text-slate-900">Date</dt>
-        <dd>{formatCampusDate(reservation.startTime)}</dd>
-
-        <dt className="font-semibold text-slate-900">Time</dt>
-        <dd>
-          {formatCampusTime(reservation.startTime)} –{" "}
-          {formatCampusTime(reservation.endTime)} {zone}
-        </dd>
-
-        <dt className="font-semibold text-slate-900">Status</dt>
-        <dd>{STATUS_LABELS[reservation.status]}</dd>
-      </dl>
-
-      <div className="mt-8 flex flex-wrap gap-4">
-        <button
-          type="button"
-          onClick={onBookAnother}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+      <CardBody>
+        <div
+          aria-labelledby="booking-confirmation-heading"
+          className="space-y-6"
         >
-          Book another time
-        </button>
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-positive-tint text-positive"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-5"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
 
-        <Link
-          to="/rooms"
-          className="rounded-md px-4 py-2 text-sm font-medium text-blue-600 hover:underline"
-        >
-          Back to rooms
-        </Link>
-      </div>
-    </section>
+            <div>
+              <h2
+                id="booking-confirmation-heading"
+                className="text-xl font-bold text-ink"
+              >
+                Booking confirmed
+              </h2>
+
+              <p role="status" className="mt-1 text-sm text-positive">
+                {message}
+              </p>
+            </div>
+          </div>
+
+          <dl className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Room
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-ink">
+                {reservation.roomName}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Location
+              </dt>
+              <dd className="mt-1 text-sm text-ink">
+                {reservation.roomLocation}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Date
+              </dt>
+              <dd className="mt-1 text-sm text-ink">
+                {formatCampusDate(reservation.startTime)}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Time
+              </dt>
+              <dd className="mt-1 text-sm text-ink">
+                {formatCampusTime(reservation.startTime)} &ndash;{" "}
+                {formatCampusTime(reservation.endTime)} {zone}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Status
+              </dt>
+              <dd className="mt-1">
+                <Badge tone={toneForStatus(reservation.status)}>
+                  {STATUS_LABELS[reservation.status]}
+                </Badge>
+              </dd>
+            </div>
+          </dl>
+
+          <div className="flex flex-wrap gap-3 border-t border-line pt-5">
+            <Button onClick={onBookAnother}>Book another time</Button>
+
+            <ButtonLink to="/my-bookings" variant="secondary">
+              View my bookings
+            </ButtonLink>
+
+            <ButtonLink to="/rooms" variant="ghost">
+              Back to rooms
+            </ButtonLink>
+          </div>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 

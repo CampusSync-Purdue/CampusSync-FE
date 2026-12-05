@@ -12,6 +12,12 @@ import {
   validateAvailabilityForm,
 } from "../validation/availabilityValidation";
 import { formatTimeLabel } from "../utils/timeOptions";
+import { Alert } from "../components/ui/Alert";
+import { Button } from "../components/ui/Button";
+import { Card, CardBody } from "../components/ui/Card";
+import { EmptyState } from "../components/ui/EmptyState";
+import { Field, TextInput } from "../components/ui/Field";
+import { PageHeader } from "../components/ui/PageHeader";
 import {
   AvailabilitySearchError,
   EMPTY_AVAILABILITY_FORM,
@@ -20,16 +26,13 @@ import {
   type AvailabilityResult,
 } from "../types/availability";
 
-const FIELD_CLASSES =
-  "w-full rounded border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-slate-500 focus:outline-none";
-
 function FieldError({ message }: { message?: string }) {
   if (!message) {
     return null;
   }
 
   return (
-    <p role="alert" className="mt-1 text-sm text-red-600">
+    <p role="alert" className="mt-1.5 text-sm text-critical">
       {message}
     </p>
   );
@@ -161,258 +164,250 @@ function RoomAvailabilityPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <h1 className="mb-6 text-3xl font-bold text-slate-900">
-        Search Room Availability
-      </h1>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Find a room"
+        title="Search Room Availability"
+        description="Pick the window you actually need and see only the rooms you could book for it."
+      />
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        aria-label="Search room availability"
-        className="mb-8 max-w-3xl rounded-lg bg-white p-6 shadow"
-      >
-        <div className="grid gap-4 md:grid-cols-3">
-          <div>
-            <label
-              htmlFor="availability-date"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              Date
-            </label>
+      <Card>
+        <CardBody>
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            aria-label="Search room availability"
+          >
+            <div className="grid gap-4 md:grid-cols-3">
+              <div>
+                <Field label="Date" htmlFor="availability-date">
+                  <TextInput
+                    id="availability-date"
+                    name="date"
+                    type="date"
+                    value={values.date}
+                    onChange={(event) => updateField("date", event.target.value)}
+                    invalid={Boolean(fieldErrors.date)}
+                  />
+                </Field>
 
-            <input
-              id="availability-date"
-              name="date"
-              type="date"
-              value={values.date}
-              onChange={(event) => updateField("date", event.target.value)}
-              aria-invalid={Boolean(fieldErrors.date)}
-              className={FIELD_CLASSES}
-            />
+                <FieldError message={fieldErrors.date} />
+              </div>
 
-            <FieldError message={fieldErrors.date} />
-          </div>
+              <div>
+                <Field label="Start time" htmlFor="availability-start-time">
+                  <TimeSelect
+                    id="availability-start-time"
+                    name="startTime"
+                    value={values.startTime}
+                    onChange={(value) => updateField("startTime", value)}
+                    invalid={Boolean(fieldErrors.startTime)}
+                    placeholder="Select a start time"
+                  />
+                </Field>
 
-          <div>
-            <label
-              htmlFor="availability-start-time"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              Start time
-            </label>
+                <FieldError message={fieldErrors.startTime} />
+              </div>
 
-            <TimeSelect
-              id="availability-start-time"
-              name="startTime"
-              value={values.startTime}
-              onChange={(value) => updateField("startTime", value)}
-              invalid={Boolean(fieldErrors.startTime)}
-              placeholder="Select a start time"
-              className={FIELD_CLASSES}
-            />
+              <div>
+                <Field label="End time" htmlFor="availability-end-time">
+                  <TimeSelect
+                    id="availability-end-time"
+                    name="endTime"
+                    value={values.endTime}
+                    onChange={(value) => updateField("endTime", value)}
+                    invalid={Boolean(fieldErrors.endTime)}
+                    placeholder="Select an end time"
+                  />
+                </Field>
 
-            <FieldError message={fieldErrors.startTime} />
-          </div>
-
-          <div>
-            <label
-              htmlFor="availability-end-time"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              End time
-            </label>
-
-            <TimeSelect
-              id="availability-end-time"
-              name="endTime"
-              value={values.endTime}
-              onChange={(value) => updateField("endTime", value)}
-              invalid={Boolean(fieldErrors.endTime)}
-              placeholder="Select an end time"
-              className={FIELD_CLASSES}
-            />
-
-            <FieldError message={fieldErrors.endTime} />
-          </div>
-        </div>
-
-        <p className="mt-3 text-sm text-slate-600">
-          Times are campus local time.
-          {maxDurationMinutes !== null
-            ? ` Reservations may be up to ${describeMaxDuration(maxDurationMinutes)}.`
-            : ""}
-        </p>
-
-        {/* CSYNC-16: Room filters */}
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <h2 className="mb-4 text-lg font-semibold text-slate-900">
-            Filter rooms by needs
-          </h2>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label
-                htmlFor="availability-location"
-                className="mb-1 block font-medium text-slate-800"
-              >
-                Location
-              </label>
-
-              <input
-                id="availability-location"
-                name="location"
-                type="text"
-                placeholder="e.g. Library"
-                value={values.location}
-                onChange={(event) =>
-                  updateField("location", event.target.value)
-                }
-                aria-invalid={Boolean(fieldErrors.location)}
-                className={FIELD_CLASSES}
-              />
-
-              <FieldError message={fieldErrors.location} />
+                <FieldError message={fieldErrors.endTime} />
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="availability-min-capacity"
-                className="mb-1 block font-medium text-slate-800"
-              >
-                Minimum capacity
-              </label>
+            <p className="mt-3 text-sm text-ink-muted">
+              Times are campus local time.
+              {maxDurationMinutes !== null
+                ? ` Reservations may be up to ${describeMaxDuration(maxDurationMinutes)}.`
+                : ""}
+            </p>
 
-              <input
-                id="availability-min-capacity"
-                name="minCapacity"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="e.g. 8"
-                value={values.minCapacity}
-                onChange={(event) =>
-                  updateField("minCapacity", event.target.value)
-                }
-                aria-invalid={Boolean(fieldErrors.minCapacity)}
-                className={FIELD_CLASSES}
-              />
+            {/* CSYNC-16: Room filters */}
+            <div className="mt-6 border-t border-line pt-5">
+              <h2 className="mb-4 text-sm font-semibold text-ink">
+                Filter rooms by needs
+              </h2>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <Field label="Location" htmlFor="availability-location">
+                    <TextInput
+                      id="availability-location"
+                      name="location"
+                      type="text"
+                      placeholder="e.g. Library"
+                      value={values.location}
+                      onChange={(event) =>
+                        updateField("location", event.target.value)
+                      }
+                      invalid={Boolean(fieldErrors.location)}
+                    />
+                  </Field>
+
+                  <FieldError message={fieldErrors.location} />
+                </div>
+
+                <div>
+                  <Field
+                    label="Minimum capacity"
+                    htmlFor="availability-min-capacity"
+                  >
+                    <TextInput
+                      id="availability-min-capacity"
+                      name="minCapacity"
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 8"
+                      value={values.minCapacity}
+                      onChange={(event) =>
+                        updateField("minCapacity", event.target.value)
+                      }
+                      invalid={Boolean(fieldErrors.minCapacity)}
+                    />
+                  </Field>
 
                   <FieldError message={fieldErrors.minCapacity} />
-            </div>
-          </div>
-
-          <fieldset className="mt-5">
-            <legend className="mb-2 font-medium text-slate-800">
-              Amenities
-            </legend>
-
-            {availableAmenities.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {availableAmenities.map((amenity) => (
-                  <label
-                    key={amenity}
-                    className="flex items-center gap-2 text-slate-700"
-                  >
-                    <input
-                      type="checkbox"
-                      name="amenities"
-                      value={amenity}
-                      checked={values.amenities.includes(amenity)}
-                      onChange={() => toggleAmenity(amenity)}
-                      className="h-4 w-4 accent-slate-900"
-                    />
-                    {amenity}
-                  </label>
-                ))}
+                </div>
               </div>
-            ) : (
-              <p className="text-sm text-slate-500">
-                No amenity options are currently available.
-              </p>
-            )}
 
-            <FieldError message={fieldErrors.amenities} />
-          </fieldset>
-        </div>
+              <fieldset className="mt-5">
+                <legend className="mb-2.5 text-sm font-medium text-ink-soft">
+                  Amenities
+                </legend>
 
-        {exceedsLimit && maxDurationMinutes !== null ? (
-          <p role="alert" className="mt-2 text-sm text-amber-700">
-            The time you chose is longer than {describeMaxDuration(maxDurationMinutes)}.
-            Shorten it before searching.
-          </p>
-        ) : null}
+                {availableAmenities.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {availableAmenities.map((amenity) => (
+                      <label
+                        key={amenity}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft transition-colors hover:border-brand-300 hover:bg-brand-50 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-700"
+                      >
+                        <input
+                          type="checkbox"
+                          name="amenities"
+                          value={amenity}
+                          checked={values.amenities.includes(amenity)}
+                          onChange={() => toggleAmenity(amenity)}
+                          className="size-4 accent-brand-600"
+                        />
+                        {amenity}
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-ink-muted">
+                    No amenity options are currently available.
+                  </p>
+                )}
 
-        <button
-          type="submit"
-          disabled={searching}
-          className="mt-4 rounded bg-slate-900 px-5 py-2 font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
-        >
-          {searching ? "Searching..." : "Search"}
-        </button>
+                <FieldError message={fieldErrors.amenities} />
+              </fieldset>
+            </div>
 
-        <button
-          type="button"
-          onClick={clearFilters}
-          disabled={searching}
-          className="ml-3 mt-4 rounded border border-slate-300 px-5 py-2 font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
-        >
-          Clear filters
-        </button>
+            {exceedsLimit && maxDurationMinutes !== null ? (
+              <div className="mt-4">
+                <Alert tone="caution">
+                  <span role="alert">
+                    The time you chose is longer than{" "}
+                    {describeMaxDuration(maxDurationMinutes)}. Shorten it before
+                    searching.
+                  </span>
+                </Alert>
+              </div>
+            ) : null}
 
-        {formError ? (
-          <p role="alert" className="mt-4 text-red-600">
-            {formError}
-          </p>
-        ) : null}
-      </form>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button type="submit" disabled={searching}>
+                {searching ? "Searching..." : "Search"}
+              </Button>
+
+              <Button
+                variant="secondary"
+                onClick={clearFilters}
+                disabled={searching}
+              >
+                Clear filters
+              </Button>
+            </div>
+
+            {formError ? (
+              <div className="mt-4">
+                <Alert tone="critical">{formError}</Alert>
+              </div>
+            ) : null}
+          </form>
+        </CardBody>
+      </Card>
 
       {result ? (
-        <section aria-label="Availability results">
-          <h2 className="mb-4 text-2xl font-semibold text-slate-900">
+        <section aria-label="Availability results" className="space-y-4">
+          <h2 className="text-base font-semibold text-ink">
             Rooms available {result.date} from{" "}
-            {formatTimeLabel(result.startTime)} to {formatTimeLabel(result.endTime)}
+            {formatTimeLabel(result.startTime)} to{" "}
+            {formatTimeLabel(result.endTime)}
           </h2>
 
           {result.rooms.length === 0 ? (
-            <p className="text-slate-600">
-              No rooms are available for the time you chose. Try a different
-              date or time.
-            </p>
+            <EmptyState
+              title="No rooms are available for the time you chose."
+              description="Try a different date or time, or relax the filters."
+            />
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {result.rooms.map((room) => (
-                <Link
-                  key={room.id}
-                  to={`/rooms/${room.id}`}
-                  className="block rounded-lg bg-white p-6 shadow transition hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <h3 className="mb-2 text-xl font-semibold text-slate-900">
-                    {room.name}
-                  </h3>
+                <Link key={room.id} to={`/rooms/${room.id}`} className="group block">
+                  <Card interactive className="h-full">
+                    <CardBody className="flex h-full flex-col gap-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="font-semibold text-ink transition-colors group-hover:text-brand-700">
+                          {room.name}
+                        </h3>
 
-                  <p className="mb-2 text-slate-600">
-                    Location: {room.location}
-                  </p>
+                        <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-semibold text-ink-muted ring-1 ring-line-strong ring-inset">
+                          Seats {room.capacity}
+                        </span>
+                      </div>
 
-                  <p className="mb-2 text-slate-600">
-                    Capacity: {room.capacity}
-                  </p>
+                      <p className="text-sm text-ink-muted">
+                        Location: {room.location}
+                      </p>
 
-                  {room.amenities.length > 0 ? (
-                    <ul className="list-inside list-disc text-slate-600">
-                      {room.amenities.map((amenity) => (
-                        <li key={amenity}>{amenity}</li>
-                      ))}
-                    </ul>
-                  ) : null}
+                      <p className="text-sm text-ink-muted">
+                        Capacity: {room.capacity}
+                      </p>
+
+                      {room.amenities.length > 0 ? (
+                        <ul className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                          {room.amenities.map((amenity) => (
+                            <li
+                              key={amenity}
+                              className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700"
+                            >
+                              {amenity}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </CardBody>
+                  </Card>
                 </Link>
               ))}
             </div>
           )}
         </section>
       ) : null}
-    </main>
+    </div>
   );
 }
 

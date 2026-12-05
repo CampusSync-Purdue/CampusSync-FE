@@ -30,6 +30,10 @@ import {
 } from "../../validation/bookingValidation";
 import { campusTimeZoneName, formatTimeLabel, minutesToTime } from "../../utils/campusTime";
 import AvailabilityTimeline from "./AvailabilityTimeline";
+import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
+import { Card, CardBody } from "../ui/Card";
+import { Field, SelectInput, TextInput } from "../ui/Field";
 
 interface BookingFormProps {
   room: Room;
@@ -50,15 +54,6 @@ const IDLE_AVAILABILITY: AvailabilityState = {
   booked: [],
   error: "",
 };
-
-const fieldClassName =
-  "w-full rounded-md border px-3 py-2 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100";
-
-function inputClassName(hasError: boolean) {
-  return `${fieldClassName} ${
-    hasError ? "border-red-500 bg-red-50" : "border-slate-300"
-  }`;
-}
 
 function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
   const { logout } = useAuth();
@@ -328,76 +323,76 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
     startOptions.length === 0;
 
   return (
-    <section aria-labelledby="booking-form-heading" className="rounded-lg bg-white p-8 shadow">
-      <h2 id="booking-form-heading" className="mb-2 text-2xl font-bold text-slate-900">
+    <Card as="section">
+      <CardBody>
+        <div aria-labelledby="booking-form-heading">
+      <h2 id="booking-form-heading" className="text-xl font-bold text-ink">
         Book this room
       </h2>
 
-      <p className="mb-6 text-sm text-slate-600">
+      <p className="mt-1.5 mb-6 text-sm text-ink-muted">
         Bookings are 30 minutes to {describeMaxDuration(maxMinutes)}, up to 30 days ahead. Times are campus
         time ({zone}).
       </p>
 
       {formError && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-red-700">
-          {formError}
-        </p>
+        <div className="mb-5">
+          <Alert tone="critical">{formError}</Alert>
+        </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
-        <div className="mb-4">
-          <label htmlFor="booking-date" className="mb-1 block font-medium text-slate-800">
-            Date
-          </label>
-          <input
-            id="booking-date"
-            name="date"
-            type="date"
-            min={min}
-            max={max}
-            value={values.date}
-            onChange={(event) => updateDate(event.target.value)}
-            disabled={submitting}
-            aria-invalid={Boolean(fieldErrors.date)}
-            aria-describedby={fieldErrors.date ? "booking-date-error" : "booking-date-hint"}
-            className={inputClassName(Boolean(fieldErrors.date))}
-          />
-          {fieldErrors.date ? (
-            <p id="booking-date-error" className="mt-1 text-sm text-red-600">
-              {fieldErrors.date}
-            </p>
-          ) : (
-            <p id="booking-date-hint" className="mt-1 text-sm text-slate-500">
-              {dayHours
+        <div className="mb-5">
+          <Field
+            label="Date"
+            htmlFor="booking-date"
+            error={fieldErrors.date}
+            hint={
+              dayHours
                 ? `Open ${formatTimeLabel(minutesToTime(dayHours.open))} – ${formatTimeLabel(minutesToTime(dayHours.close))}`
                 : values.date
                   ? "This room is closed on that day."
-                  : "Choose a date to see available times."}
-            </p>
-          )}
+                  : "Choose a date to see available times."
+            }
+          >
+            <TextInput
+              id="booking-date"
+              name="date"
+              type="date"
+              min={min}
+              max={max}
+              value={values.date}
+              onChange={(event) => updateDate(event.target.value)}
+              disabled={submitting}
+              invalid={Boolean(fieldErrors.date)}
+              aria-describedby={fieldErrors.date ? "booking-date-error" : "booking-date-hint"}
+            />
+          </Field>
         </div>
 
         {dayHours && (
-          <div className="mb-4">
-            <p className="mb-2 font-medium text-slate-800">Availability</p>
+          <div className="mb-5">
+            <p className="mb-2.5 text-sm font-medium text-ink-soft">Availability</p>
 
             {loadingAvailability && (
-              <p role="status" className="text-sm text-slate-500">
+              <p role="status" className="text-sm text-ink-muted">
                 Loading availability…
               </p>
             )}
 
             {availability.status === "error" && availability.date === values.date && (
-              <div className="flex flex-wrap items-center gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                <p role="alert">{availability.error}</p>
-                <button
-                  type="button"
-                  onClick={() => void loadAvailability(values.date)}
-                  className="font-medium underline"
-                >
-                  Try again
-                </button>
-              </div>
+              <Alert tone="caution">
+                <span className="flex flex-wrap items-center gap-3">
+                  <span role="alert">{availability.error}</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadAvailability(values.date)}
+                    className="font-semibold underline"
+                  >
+                    Try again
+                  </button>
+                </span>
+              </Alert>
             )}
 
             {availability.status === "ready" && availability.date === values.date && (
@@ -409,7 +404,7 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
                   disabled={submitting}
                   onSelect={selectSlot}
                 />
-                <p className="mt-2 text-sm text-slate-500">
+                <p className="mt-2.5 text-sm text-ink-muted">
                   {noTimesLeft
                     ? "No times left on this day. Choose another date."
                     : "Click a green block to start, then a later block to extend your booking."}
@@ -419,20 +414,20 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
           </div>
         )}
 
-        <div className="mb-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="booking-start" className="mb-1 block font-medium text-slate-800">
-              Start time
-            </label>
-            <select
+        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Start time"
+            htmlFor="booking-start"
+            error={fieldErrors.startTime}
+          >
+            <SelectInput
               id="booking-start"
               name="startTime"
               value={values.startTime}
               onChange={(event) => updateStartTime(event.target.value)}
               disabled={submitting || loadingAvailability || startOptions.length === 0}
-              aria-invalid={Boolean(fieldErrors.startTime)}
+              invalid={Boolean(fieldErrors.startTime)}
               aria-describedby={fieldErrors.startTime ? "booking-start-error" : undefined}
-              className={inputClassName(Boolean(fieldErrors.startTime))}
             >
               <option value="">Select</option>
               {startOptions.map((time) => (
@@ -440,27 +435,22 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
                   {formatTimeLabel(time)}
                 </option>
               ))}
-            </select>
-            {fieldErrors.startTime && (
-              <p id="booking-start-error" className="mt-1 text-sm text-red-600">
-                {fieldErrors.startTime}
-              </p>
-            )}
-          </div>
+            </SelectInput>
+          </Field>
 
-          <div>
-            <label htmlFor="booking-end" className="mb-1 block font-medium text-slate-800">
-              End time
-            </label>
-            <select
+          <Field
+            label="End time"
+            htmlFor="booking-end"
+            error={fieldErrors.endTime}
+          >
+            <SelectInput
               id="booking-end"
               name="endTime"
               value={values.endTime}
               onChange={(event) => updateEndTime(event.target.value)}
               disabled={submitting || loadingAvailability || endOptions.length === 0}
-              aria-invalid={Boolean(fieldErrors.endTime)}
+              invalid={Boolean(fieldErrors.endTime)}
               aria-describedby={fieldErrors.endTime ? "booking-end-error" : undefined}
-              className={inputClassName(Boolean(fieldErrors.endTime))}
             >
               <option value="">Select</option>
               {endOptions.map((time) => (
@@ -468,30 +458,27 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
                   {formatTimeLabel(time)}
                 </option>
               ))}
-            </select>
-            {fieldErrors.endTime && (
-              <p id="booking-end-error" className="mt-1 text-sm text-red-600">
-                {fieldErrors.endTime}
-              </p>
-            )}
-          </div>
+            </SelectInput>
+          </Field>
         </div>
 
-        <button
+        <Button
           type="submit"
           disabled={submitting || loadingAvailability}
-          className="flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+          className="w-full"
         >
           {submitting && (
             <span
               aria-hidden="true"
-              className="mr-2 size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+              className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
             />
           )}
           {submitting ? "Booking…" : "Book room"}
-        </button>
+        </Button>
       </form>
-    </section>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 

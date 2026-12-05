@@ -7,6 +7,9 @@ import { getRooms } from "../services/api";
 import type { CreateReservationResponse } from "../types/reservation";
 import type { Room } from "../types/room";
 import { toZonedDateTime } from "../utils/campusTime";
+import { Alert } from "../components/ui/Alert";
+import { Card, CardBody } from "../components/ui/Card";
+import { Skeleton } from "../components/ui/EmptyState";
 
 function RoomDetailsPage() {
   const { roomId } = useParams();
@@ -54,96 +57,109 @@ function RoomDetailsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-100 p-8">
-        <p className="text-slate-600">Loading room details...</p>
-      </main>
+      <div className="mx-auto max-w-3xl space-y-6">
+        <p className="sr-only">Loading room details...</p>
+        <Skeleton className="h-48" />
+        <Skeleton className="h-64" />
+      </div>
     );
   }
 
   if (error || !room) {
     return (
-      <main className="min-h-screen bg-slate-100 p-8">
-        <div className="mx-auto max-w-3xl">
-          <Link
-            to="/rooms"
-            className="mb-6 inline-block text-blue-600 hover:underline"
-          >
-            ← Back to rooms
-          </Link>
+      <div className="mx-auto max-w-3xl space-y-5">
+        <Link
+          to="/rooms"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline"
+        >
+          <span aria-hidden="true">&larr;</span> Back to rooms
+        </Link>
 
-          <h1 className="text-3xl font-bold text-slate-900">
-            Room Not Found
-          </h1>
+        <h1 className="text-2xl font-bold text-ink">Room Not Found</h1>
 
-          <p className="mt-2 text-slate-600">
-            {error || "This room is not available."}
-          </p>
-        </div>
-      </main>
+        <Alert tone="critical">
+          {error || "This room is not available."}
+        </Alert>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          to="/rooms"
-          className="mb-6 inline-block text-blue-600 hover:underline"
-        >
-          ← Back to rooms
-        </Link>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Link
+        to="/rooms"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline"
+      >
+        <span aria-hidden="true">&larr;</span> Back to rooms
+      </Link>
 
-        <div className="rounded-lg bg-white p-8 shadow">
-          <h1 className="mb-6 text-3xl font-bold text-slate-900">
-            {room.name}
-          </h1>
+      <Card>
+        <CardBody className="space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <h1 className="text-2xl font-bold text-ink">{room.name}</h1>
 
-          <div className="space-y-4">
-            <p className="text-slate-600">
-              <span className="font-semibold text-slate-900">
-                Location:
-              </span>{" "}
-              {room.location}
-            </p>
+            <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-ink-muted ring-1 ring-line-strong ring-inset">
+              Seats {room.capacity}
+            </span>
+          </div>
 
-            <p className="text-slate-600">
-              <span className="font-semibold text-slate-900">
-                Capacity:
-              </span>{" "}
-              {room.capacity}
-            </p>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Location
+              </dt>
+              <dd className="mt-1 text-sm text-ink">{room.location}</dd>
+            </div>
 
             <div>
-              <h2 className="mb-2 font-semibold text-slate-900">
-                Amenities
-              </h2>
+              <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Capacity
+              </dt>
+              <dd className="mt-1 text-sm text-ink">{room.capacity}</dd>
+            </div>
+          </dl>
 
-              <ul className="list-inside list-disc text-slate-600">
+          <div>
+            <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+              Amenities
+            </h2>
+
+            {room.amenities.length > 0 ? (
+              <ul className="mt-2 flex flex-wrap gap-1.5">
                 {room.amenities.map((amenity) => (
-                  <li key={amenity}>{amenity}</li>
+                  <li
+                    key={amenity}
+                    className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700"
+                  >
+                    {amenity}
+                  </li>
                 ))}
               </ul>
-            </div>
+            ) : (
+              <p className="mt-2 text-sm text-ink-muted">
+                None listed for this room.
+              </p>
+            )}
           </div>
-        </div>
+        </CardBody>
+      </Card>
 
-        <div className="mt-6">
-          {booking ? (
-            <BookingConfirmation
-              reservation={booking.reservation}
-              message={booking.message}
-              onBookAnother={handleBookAnother}
-            />
-          ) : (
-            <BookingForm
-              room={room}
-              onBooked={handleBooked}
-              initialDate={lastBookingDate}
-            />
-          )}
-        </div>
+      <div>
+        {booking ? (
+          <BookingConfirmation
+            reservation={booking.reservation}
+            message={booking.message}
+            onBookAnother={handleBookAnother}
+          />
+        ) : (
+          <BookingForm
+            room={room}
+            onBooked={handleBooked}
+            initialDate={lastBookingDate}
+          />
+        )}
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Alert } from "../components/ui/Alert";
+import { Badge } from "../components/ui/Badge";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { PageHeader } from "../components/ui/PageHeader";
 import { deactivateRoom, getAdminRooms } from "../services/api";
 import type { AdminRoom } from "../types/adminRoom";
 
@@ -77,90 +83,77 @@ function ManageRoomsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-slate-900">
-          Manage Rooms
-        </h1>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Manage Rooms"
+        description="Edit room information or deactivate rooms that should no longer accept new reservations."
+        actions={<ButtonLink to="/admin/rooms/new">Add Room</ButtonLink>}
+      />
 
-        <Link
-          to="/admin/rooms/new"
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700"
-        >
-          Add Room
-        </Link>
-      </div>
+      {success ? <Alert tone="positive">{success}</Alert> : null}
 
-      <p className="mb-6 text-slate-600">
-        Edit room information or deactivate rooms that should no
-        longer accept new reservations.
-      </p>
-
-      {success && (
-        <p role="status" className="mb-4 text-emerald-700">
-          {success}
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="mb-4 text-red-600">
-          {error}
-        </p>
-      )}
+      {error ? <Alert tone="critical">{error}</Alert> : null}
 
       {loading ? (
-        <p className="text-slate-600">Loading rooms...</p>
+        <>
+          <p className="sr-only">Loading rooms...</p>
+          <Skeleton className="h-48" />
+        </>
       ) : rooms.length === 0 ? (
-        <div className="rounded-lg bg-white p-6 shadow">
-          <p className="text-slate-600">
-            No rooms have been added yet.
-          </p>
-        </div>
+        <EmptyState
+          title="No rooms have been added yet."
+          description="Publish the first room so people can start reserving it."
+          action={<ButtonLink to="/admin/rooms/new">Add Room</ButtonLink>}
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg bg-white shadow">
-          <table className="w-full text-left">
-            <thead className="bg-slate-200 text-slate-800">
+        <Card className="overflow-hidden">
+          <table className="table-stack text-sm">
+            <thead className="bg-canvas text-xs tracking-wide text-ink-muted uppercase">
               <tr>
-                <th scope="col" className="px-4 py-3">Room</th>
-                <th scope="col" className="px-4 py-3">Location</th>
-                <th scope="col" className="px-4 py-3">Capacity</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">Actions</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Room</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Location</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Capacity</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Status</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Actions</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody className="divide-y divide-line">
               {rooms.map((room) => (
-                <tr key={room.id} className="border-t border-slate-200">
-                  <td className="px-4 py-3 font-medium text-slate-900">
+                <tr key={room.id} className="transition-colors sm:hover:bg-canvas/70">
+                  <td
+                    data-label="Room"
+                    className="font-medium text-ink sm:px-5 sm:py-3.5"
+                  >
                     {room.name}
                   </td>
 
-                  <td className="px-4 py-3 text-slate-700">
+                  <td
+                    data-label="Location"
+                    className="text-ink-muted sm:px-5 sm:py-3.5"
+                  >
                     {room.location}
                   </td>
 
-                  <td className="px-4 py-3 text-slate-700">
+                  <td
+                    data-label="Capacity"
+                    className="text-ink-muted sm:px-5 sm:py-3.5"
+                  >
                     {room.capacity}
                   </td>
 
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        room.isActive
-                          ? "rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800"
-                          : "rounded-full bg-slate-200 px-3 py-1 text-sm font-medium text-slate-700"
-                      }
-                    >
+                  <td data-label="Status" className="sm:px-5 sm:py-3.5">
+                    <Badge tone={room.isActive ? "positive" : "neutral"}>
                       {room.isActive ? "Active" : "Inactive"}
-                    </span>
+                    </Badge>
                   </td>
 
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-3">
+                  <td className="sm:px-5 sm:py-3.5">
+                    <div className="flex flex-wrap items-center gap-4 pt-1 sm:gap-3 sm:pt-0">
                       <Link
                         to={`/admin/rooms/${room.id}/edit`}
-                        className="font-medium text-blue-700 hover:underline"
+                        className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
                       >
                         Edit
                       </Link>
@@ -173,7 +166,7 @@ function ManageRoomsPage() {
                             setError("");
                             setSuccess("");
                           }}
-                          className="font-medium text-red-700 hover:underline"
+                          className="font-semibold text-critical hover:underline"
                         >
                           Deactivate
                         </button>
@@ -184,30 +177,30 @@ function ManageRoomsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
       {confirmRoom && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"
         >
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="deactivate-title"
             aria-describedby="deactivate-description"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-card bg-surface p-6 shadow-raised"
           >
             <h2
               id="deactivate-title"
-              className="mb-3 text-xl font-bold text-slate-900"
+              className="mb-3 text-lg font-bold text-ink"
             >
               Deactivate room?
             </h2>
 
             <p
               id="deactivate-description"
-              className="mb-6 text-slate-700"
+              className="mb-6 text-sm leading-6 text-ink-muted"
             >
               Are you sure you want to deactivate{" "}
               <strong>{confirmRoom.name}</strong>? The room will no
@@ -216,28 +209,26 @@ function ManageRoomsPage() {
             </p>
 
             <div className="flex justify-end gap-3">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={Boolean(deactivatingId)}
                 onClick={() => setConfirmRoom(null)}
-                className="rounded border border-slate-300 px-4 py-2 text-slate-800 hover:bg-slate-100 disabled:opacity-60"
               >
                 Cancel
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="danger"
                 disabled={Boolean(deactivatingId)}
                 onClick={() => void handleDeactivate()}
-                className="rounded bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-60"
               >
                 {deactivatingId ? "Deactivating..." : "Deactivate room"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

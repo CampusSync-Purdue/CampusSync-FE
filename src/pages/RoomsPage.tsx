@@ -1,7 +1,62 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Alert } from "../components/ui/Alert";
+import { ButtonLink } from "../components/ui/Button";
+import { Card, CardBody } from "../components/ui/Card";
+import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { PageHeader } from "../components/ui/PageHeader";
 import { getRooms } from "../services/api";
 import type { Room } from "../types/room";
+
+function RoomCard({ room }: { room: Room }) {
+  return (
+    <Link to={`/rooms/${room.id}`} className="group block">
+      <Card interactive className="h-full">
+        <CardBody className="flex h-full flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-semibold text-ink transition-colors group-hover:text-brand-700">
+              {room.name}
+            </h2>
+
+            <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-semibold text-ink-muted ring-1 ring-line-strong ring-inset">
+              Seats {room.capacity}
+            </span>
+          </div>
+
+          <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            {room.location}
+          </p>
+
+          {room.amenities.length > 0 ? (
+            <ul className="mt-auto flex flex-wrap gap-1.5 pt-1">
+              {room.amenities.map((amenity) => (
+                <li
+                  key={amenity}
+                  className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700"
+                >
+                  {amenity}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </CardBody>
+      </Card>
+    </Link>
+  );
+}
 
 function RoomsPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -23,80 +78,40 @@ function RoomsPage() {
     loadRooms();
   }, []);
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-slate-100 p-8">
-        <h1 className="mb-6 text-3xl font-bold text-slate-900">
-          Available Rooms
-        </h1>
-        <p className="text-slate-600">Loading rooms...</p>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="min-h-screen bg-slate-100 p-8">
-        <h1 className="mb-6 text-3xl font-bold text-slate-900">
-          Available Rooms
-        </h1>
-        <p className="text-red-600">{error}</p>
-      </main>
-    );
-  }
-
-  if (rooms.length === 0) {
-    return (
-      <main className="min-h-screen bg-slate-100 p-8">
-        <h1 className="mb-6 text-3xl font-bold text-slate-900">
-          Available Rooms
-        </h1>
-        <p className="text-slate-600">No rooms are currently available.</p>
-      </main>
-    );
-  }
-
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <h1 className="mb-6 text-3xl font-bold text-slate-900">
-        Available Rooms
-      </h1>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Catalogue"
+        title="Available Rooms"
+        description="Every space currently open for reservations. Pick one to see its availability."
+        actions={
+          <ButtonLink to="/rooms/availability" variant="secondary">
+            Search by date and time
+          </ButtonLink>
+        }
+      />
 
-      <Link
-        to="/rooms/availability"
-        className="mb-6 inline-block text-slate-700 underline hover:text-slate-900"
-      >
-        Search by date and time
-      </Link>
-
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {rooms.map((room) => (
-          <Link
-            key={room.id}
-            to={`/rooms/${room.id}`}
-            className="block rounded-lg bg-white p-6 shadow transition hover:-translate-y-1 hover:shadow-lg"
-          >
-            <h2 className="mb-2 text-xl font-semibold text-slate-900">
-              {room.name}
-            </h2>
-
-            <p className="mb-2 text-slate-600">Location: {room.location}</p>
-
-            <p className="mb-4 text-slate-600">Capacity: {room.capacity}</p>
-
-            <div>
-              <h3 className="mb-2 font-medium text-slate-800">Amenities</h3>
-
-              <ul className="list-inside list-disc text-slate-600">
-                {room.amenities.map((amenity) => (
-                  <li key={amenity}>{amenity}</li>
-                ))}
-              </ul>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </main>
+      {loading ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+      ) : error ? (
+        <Alert tone="critical">{error}</Alert>
+      ) : rooms.length === 0 ? (
+        <EmptyState
+          title="No rooms are currently available."
+          description="Once an administrator publishes a room it will appear here."
+        />
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {rooms.map((room) => (
+            <RoomCard key={room.id} room={room} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

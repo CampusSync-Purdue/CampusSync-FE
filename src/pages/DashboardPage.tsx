@@ -1,68 +1,254 @@
+import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { LogoutButton } from "../components/common/LogoutButton"
+import { Badge } from "../components/ui/Badge"
+import { Card, CardBody } from "../components/ui/Card"
+import { ButtonLink } from "../components/ui/Button"
+import { EmptyState, Skeleton } from "../components/ui/EmptyState"
+import { PageHeader } from "../components/ui/PageHeader"
 import { useAuth } from "../hooks/useAuth"
+import { getMyReservations } from "../services/api"
+import type { Reservation } from "../types/reservation"
+import { formatCampusDate, formatCampusTimeRange } from "../utils/dateTime"
+import { labelForStatus, toneForStatus } from "../utils/statusTone"
+
+type Shortcut = {
+  to: string
+  title: string
+  description: string
+  icon: ReactNode
+  adminOnly?: boolean
+}
+
+const SEARCH_ICON = (
+  <>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </>
+)
+
+const CALENDAR_ICON = (
+  <>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M8 3v4M16 3v4M3 11h18" />
+  </>
+)
+
+const PLUS_ICON = (
+  <>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M12 10v6M9 13h6" />
+  </>
+)
+
+const ROOMS_ICON = (
+  <>
+    <path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" />
+    <path d="M3 21h18" />
+  </>
+)
+
+const LIST_ICON = (
+  <>
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </>
+)
+
+const SHORTCUTS: Shortcut[] = [
+  {
+    to: "/rooms/availability",
+    title: "Find a room",
+    description: "Search by date, time and what the room needs to have.",
+    icon: SEARCH_ICON,
+  },
+  {
+    to: "/my-bookings",
+    title: "My bookings",
+    description: "Everything you have reserved, upcoming and past.",
+    icon: CALENDAR_ICON,
+  },
+  {
+    to: "/rooms",
+    title: "Browse rooms",
+    description: "The full catalogue of bookable spaces on campus.",
+    icon: ROOMS_ICON,
+  },
+  {
+    to: "/admin/rooms/new",
+    title: "Add a room",
+    description: "Publish a new space with its capacity and opening hours.",
+    icon: PLUS_ICON,
+    adminOnly: true,
+  },
+  {
+    to: "/admin/rooms",
+    title: "Manage rooms",
+    description: "Edit details or take a room out of service.",
+    icon: ROOMS_ICON,
+    adminOnly: true,
+  },
+  {
+    to: "/admin/reservations",
+    title: "All reservations",
+    description: "Every booking across campus, with filters.",
+    icon: LIST_ICON,
+    adminOnly: true,
+  },
+]
 
 function DashboardPage() {
   const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
+
+  const [upcoming, setUpcoming] = useState<Reservation[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      try {
+        const data = await getMyReservations()
+
+        if (!cancelled) {
+          setUpcoming(data.upcoming.slice(0, 3))
+        }
+      } catch {
+        // The dashboard still works without this panel, so a failure here is
+        // shown as "nothing upcoming" rather than taking over the page.
+        if (!cancelled) {
+          setUpcoming([])
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    load()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const shortcuts = SHORTCUTS.filter((item) => !item.adminOnly || isAdmin)
 
   return (
-    <main className="min-h-screen bg-stone-50 px-6 py-6 text-slate-950 sm:px-10">
-      <header className="mx-auto flex max-w-5xl items-center justify-between border-b border-slate-200 pb-5">
-        <p className="text-sm font-medium tracking-wide text-slate-500">CAMPUSSYNC</p>
-        <LogoutButton />
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Dashboard"
+        title={`Welcome${user?.name ? `, ${user.name}` : ""}.`}
+        description="Reserve a study room, check what you have booked, and keep track of campus spaces."
+        actions={
+          <ButtonLink to="/rooms/availability">Find a room</ButtonLink>
+        }
+      />
 
-      <section className="mx-auto max-w-5xl py-20 sm:py-28">
-        <p className="text-sm font-medium text-slate-500">Dashboard</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Welcome{user?.name ? `, ${user.name}` : ""}.
-        </h1>
-        <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
-          You are signed in and ready to manage your campus spaces.
-        </p>
-
-        <nav aria-label="Quick links" className="mt-8 flex flex-wrap gap-4">
-          <Link
-            to="/rooms/availability"
-            className="rounded bg-slate-900 px-5 py-2 font-medium text-white transition hover:bg-slate-700"
-          >
-            Find a room
-          </Link>
+      <section aria-labelledby="upcoming-heading" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 id="upcoming-heading" className="text-base font-semibold text-ink">
+            Your next bookings
+          </h2>
 
           <Link
             to="/my-bookings"
-            className="rounded border border-slate-300 px-5 py-2 font-medium text-slate-900 transition hover:bg-slate-100"
+            className="text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline"
           >
-            My bookings
+            View all
           </Link>
+        </div>
 
-          {user?.role === "admin" ? (
-            <>
-              <Link
-                to="/admin/rooms/new"
-                className="rounded border border-slate-300 px-5 py-2 font-medium text-slate-900 transition hover:bg-slate-100"
-              >
-                Add a room
-              </Link>
+        {loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+          </div>
+        ) : upcoming.length === 0 ? (
+          <EmptyState
+            title="Nothing booked yet"
+            description="When you reserve a room it will show up here."
+            action={
+              <ButtonLink to="/rooms/availability" variant="secondary">
+                Search for a room
+              </ButtonLink>
+            }
+          />
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((reservation) => (
+              <Card key={reservation.id} as="li">
+                <CardBody className="space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-semibold text-ink">
+                      {reservation.room.name}
+                    </p>
+                    <Badge tone={toneForStatus(reservation.status)}>
+                      {labelForStatus(reservation.status)}
+                    </Badge>
+                  </div>
 
-              <Link
-                to="/admin/rooms"
-                className="rounded border border-slate-300 px-5 py-2 font-medium text-slate-900 transition hover:bg-slate-100"
-              >
-                Manage rooms
-              </Link>
+                  <p className="text-sm text-ink-muted">
+                    {reservation.room.location}
+                  </p>
 
-              <Link
-                to="/admin/reservations"
-                className="rounded border border-slate-300 px-5 py-2 font-medium text-slate-900 transition hover:bg-slate-100"
-              >
-                Manage reservations
-              </Link>
-            </>
-          ) : null}
-        </nav>
+                  <p className="text-sm font-medium text-ink-soft">
+                    {formatCampusDate(reservation.startTime)}
+                  </p>
+
+                  <p className="text-sm text-ink-muted">
+                    {formatCampusTimeRange(
+                      reservation.startTime,
+                      reservation.endTime,
+                    )}
+                  </p>
+                </CardBody>
+              </Card>
+            ))}
+          </ul>
+        )}
       </section>
-    </main>
+
+      <section aria-labelledby="shortcuts-heading" className="space-y-3">
+        <h2 id="shortcuts-heading" className="text-base font-semibold text-ink">
+          {isAdmin ? "Everything you can do" : "Quick links"}
+        </h2>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shortcuts.map((item) => (
+            <Link key={item.to} to={item.to} className="group block">
+              <Card interactive className="h-full">
+                <CardBody className="flex h-full flex-col gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 place-items-center rounded-control bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="size-5"
+                    >
+                      {item.icon}
+                    </svg>
+                  </span>
+
+                  <p className="mt-1 font-semibold text-ink">{item.title}</p>
+
+                  <p className="text-sm leading-6 text-ink-muted">
+                    {item.description}
+                  </p>
+                </CardBody>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
   )
 }
 
