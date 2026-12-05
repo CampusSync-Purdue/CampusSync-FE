@@ -1,6 +1,13 @@
 
 import { useEffect, useState } from "react";
 import { CancelReservationButton } from "../components/reservations/CancelReservationButton";
+import { Alert } from "../components/ui/Alert";
+import { Badge } from "../components/ui/Badge";
+import { ButtonLink } from "../components/ui/Button";
+import { Card, CardBody } from "../components/ui/Card";
+import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { PageHeader } from "../components/ui/PageHeader";
+import { toneForStatus } from "../utils/statusTone";
 import { cancelMyReservation, getMyReservations } from "../services/api";
 import {
   formatCampusDate,
@@ -18,20 +25,8 @@ const STATUS_LABELS: Record<ReservationStatus, string> = {
   cancelled: "Cancelled",
 };
 
-const STATUS_CLASSES: Record<ReservationStatus, string> = {
-  active: "bg-emerald-100 text-emerald-800",
-  completed: "bg-slate-200 text-slate-700",
-  cancelled: "bg-red-100 text-red-800",
-};
-
 function StatusBadge({ status }: { status: ReservationStatus }) {
-  return (
-    <span
-      className={`rounded-full px-3 py-1 text-sm font-medium ${STATUS_CLASSES[status]}`}
-    >
-      {STATUS_LABELS[status]}
-    </span>
-  );
+  return <Badge tone={toneForStatus(status)}>{STATUS_LABELS[status]}</Badge>;
 }
 
 type BookingCardProps = {
@@ -51,40 +46,40 @@ function BookingCard({
     new Date(reservation.startTime).getTime() > now;
 
   return (
-    <li className="rounded-lg bg-white p-6 shadow">
-      <div className="mb-2 flex items-start justify-between gap-4">
-        <h3 className="text-xl font-semibold text-slate-900">
-          {reservation.room.name}
-        </h3>
+    <Card as="li" className="flex h-full flex-col">
+      <CardBody className="flex h-full flex-col gap-2">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-semibold text-ink">{reservation.room.name}</h3>
 
-        <StatusBadge status={reservation.status} />
-      </div>
-
-      <p className="mb-1 text-slate-600">
-        Location: {reservation.room.location}
-      </p>
-
-      <p className="mb-1 text-slate-600">
-        {formatCampusDate(reservation.startTime)}
-      </p>
-
-      <p className="text-slate-600">
-        {formatCampusTimeRange(
-          reservation.startTime,
-          reservation.endTime,
-        )}
-      </p>
-
-      {canCancel && onCancelled ? (
-        <div className="mt-4">
-          <CancelReservationButton
-            reservation={reservation}
-            cancelAction={cancelMyReservation}
-            onCancelled={onCancelled}
-          />
+          <StatusBadge status={reservation.status} />
         </div>
-      ) : null}
-    </li>
+
+        <p className="text-sm text-ink-muted">
+          Location: {reservation.room.location}
+        </p>
+
+        <p className="text-sm font-medium text-ink-soft">
+          {formatCampusDate(reservation.startTime)}
+        </p>
+
+        <p className="text-sm text-ink-muted">
+          {formatCampusTimeRange(
+            reservation.startTime,
+            reservation.endTime,
+          )}
+        </p>
+
+        {canCancel && onCancelled ? (
+          <div className="mt-3 pt-1">
+            <CancelReservationButton
+              reservation={reservation}
+              cancelAction={cancelMyReservation}
+              onCancelled={onCancelled}
+            />
+          </div>
+        ) : null}
+      </CardBody>
+    </Card>
   );
 }
 
@@ -104,15 +99,22 @@ function BookingSection({
   onCancelled,
 }: BookingSectionProps) {
   return (
-    <section aria-label={title} className="mb-10">
-      <h2 className="mb-4 text-2xl font-semibold text-slate-900">
-        {title}
-      </h2>
+    <section aria-label={title} className="space-y-4">
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
 
       {reservations.length === 0 ? (
-        <p className="text-slate-600">{emptyMessage}</p>
+        <EmptyState
+          title={emptyMessage}
+          action={
+            title === "Upcoming" ? (
+              <ButtonLink to="/rooms/availability" variant="secondary">
+                Find a room
+              </ButtonLink>
+            ) : undefined
+          }
+        />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {reservations.map((reservation) => (
             <BookingCard
               key={reservation.id}
@@ -205,29 +207,28 @@ function MyBookingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <h1 className="mb-6 text-3xl font-bold text-slate-900">
-        My Bookings
-      </h1>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Reservations"
+        title="My Bookings"
+        description="Your upcoming reservations, and everything you have booked before."
+        actions={<ButtonLink to="/rooms/availability">Find a room</ButtonLink>}
+      />
 
       {loading ? (
-        <p className="text-slate-600">Loading your bookings...</p>
+        <div className="space-y-4">
+          <p className="sr-only">Loading your bookings...</p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-44" />
+            <Skeleton className="h-44" />
+            <Skeleton className="h-44" />
+          </div>
+        </div>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="text-red-600">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Alert tone="critical">{error}</Alert> : null}
 
-      {successMessage ? (
-        <p
-          role="status"
-          className="mb-6 rounded-lg bg-emerald-100 p-4 text-emerald-800"
-        >
-          {successMessage}
-        </p>
-      ) : null}
+      {successMessage ? <Alert tone="positive">{successMessage}</Alert> : null}
 
       {reservations ? (
         <>
@@ -247,7 +248,7 @@ function MyBookingsPage() {
           />
         </>
       ) : null}
-    </main>
+    </div>
   );
 }
 

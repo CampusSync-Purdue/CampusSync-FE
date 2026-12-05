@@ -17,6 +17,7 @@ import RoomDetailsPage from "../pages/RoomDetailsPage";
 import ManageRoomsPage from "../pages/ManageRoomsPage";
 import EditRoomPage from "../pages/EditRoomPage";
 
+import { AppShell } from "../components/layout/AppShell";
 import { ProtectedRoute } from "./ProtectedRoute";
 
 function AppRoutes() {
@@ -38,42 +39,50 @@ function AppRoutes() {
         element={<ResetPasswordPage />}
       />
 
-      {/* Routes requiring authentication */}
+      {/*
+        Signed-in routes. AppShell sits inside ProtectedRoute so the header and
+        navigation render once, around every page, rather than being repeated
+        (and mostly forgotten) page by page.
+      */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/rooms" element={<RoomsPage />} />
-        <Route
-          path="/rooms/availability"
-          element={<RoomAvailabilityPage />}
-        />
-        <Route
-          path="/rooms/:roomId"
-          element={<RoomDetailsPage />}
-        />
-        <Route
-          path="/my-bookings"
-          element={<MyBookingsPage />}
-        />
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/rooms" element={<RoomsPage />} />
+          <Route
+            path="/rooms/availability"
+            element={<RoomAvailabilityPage />}
+          />
+          <Route
+            path="/rooms/:roomId"
+            element={<RoomDetailsPage />}
+          />
+          <Route
+            path="/my-bookings"
+            element={<MyBookingsPage />}
+          />
+        </Route>
       </Route>
 
       {/* Administrator-only routes */}
       <Route element={<ProtectedRoute requiredRole="admin" />}>
-        <Route
-          path="/admin/rooms"
-          element={<ManageRoomsPage />}
-        />
-        <Route
-          path="/admin/rooms/new"
-          element={<AddRoomPage />}
-        />
-        <Route
-          path="/admin/rooms/:roomId/edit"
-          element={<EditRoomPage />}
-        />
-        <Route
-          path="/admin/reservations"
-          element={<AdminReservationsPage />}
-        />
+        <Route element={<AppShell />}>
+          <Route
+            path="/admin/rooms"
+            element={<ManageRoomsPage />}
+          />
+          <Route
+            path="/admin/rooms/new"
+            element={<AddRoomPage />}
+          />
+          <Route
+            path="/admin/rooms/:roomId/edit"
+            element={<EditRoomPage />}
+          />
+          <Route
+            path="/admin/reservations"
+            element={<AdminReservationsPage />}
+          />
+        </Route>
       </Route>
 
       {/* Fallback route */}

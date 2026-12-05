@@ -54,7 +54,12 @@ function TimeSelect({
       onChange={(event) => onChange(event.target.value)}
       disabled={disabled}
       aria-invalid={invalid}
-      className={className}
+      className={
+        className ??
+        `w-full rounded-control border bg-surface px-3 py-2.5 pr-9 text-sm text-ink transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted ${
+          invalid ? "border-critical" : "border-line-strong"
+        }`
+      }
     >
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
 

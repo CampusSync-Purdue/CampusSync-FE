@@ -4,6 +4,7 @@ import {
   CancelReservationError,
   type Reservation,
 } from "../../types/reservation";
+import { Button } from "../ui/Button";
 
 type CancelReservationButtonProps = {
   reservation: Reservation;
@@ -64,16 +65,16 @@ export function CancelReservationButton({
   if (!confirming) {
     return (
       <div>
-        <button
-          type="button"
+        <Button
+          variant="danger"
+          size="sm"
           onClick={() => setConfirming(true)}
-          className="rounded border border-red-300 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-50"
         >
           Cancel reservation
-        </button>
+        </Button>
 
         {error ? (
-          <p role="alert" className="mt-2 text-sm text-red-600">
+          <p role="alert" className="mt-2 text-sm font-medium text-critical">
             {error}
           </p>
         ) : null}
@@ -83,29 +84,29 @@ export function CancelReservationButton({
 
   return (
     <div>
-      <p className="mb-2 text-sm text-slate-700">
+      <p className="mb-2.5 text-sm text-ink-soft">
         Cancel this reservation for {reservation.room.name}? This cannot be
         undone.
       </p>
 
       <div className="flex gap-2">
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={handleCancel}
           disabled={cancelling}
-          className="rounded bg-red-700 px-3 py-1 text-sm font-medium text-white transition hover:bg-red-800 disabled:opacity-60"
+          className="bg-critical hover:bg-critical/90"
         >
           {cancelling ? "Cancelling..." : "Yes, cancel it"}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setConfirming(false)}
           disabled={cancelling}
-          className="rounded border border-slate-300 px-3 py-1 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
         >
           Keep it
-        </button>
+        </Button>
       </div>
     </div>
   );

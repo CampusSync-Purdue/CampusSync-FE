@@ -7,6 +7,7 @@ import {
   validateAddRoomForm,
 } from "../validation/roomValidation";
 import TimeSelect from "../components/common/TimeSelect";
+import { PageHeader } from "../components/ui/PageHeader";
 import {
   EMPTY_ADD_ROOM_FORM,
   RoomManagementError,
@@ -17,7 +18,7 @@ import {
 } from "../types/adminRoom";
 
 const FIELD_CLASSES =
-  "w-full rounded border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-slate-500 focus:outline-none";
+  "w-full rounded-control border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted";
 
 function FieldError({ message }: { message?: string }) {
   if (!message) {
@@ -25,7 +26,7 @@ function FieldError({ message }: { message?: string }) {
   }
 
   return (
-    <p role="alert" className="mt-1 text-sm text-red-600">
+    <p role="alert" className="mt-1.5 text-sm text-critical">
       {message}
     </p>
   );
@@ -161,24 +162,28 @@ function EditRoomPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <div className="mb-6">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
         <Link
           to="/admin/rooms"
-          className="mb-3 inline-block text-blue-700 hover:underline"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline"
         >
-          Back to Manage Rooms
+          <span aria-hidden="true">&larr;</span> Back to Manage Rooms
         </Link>
 
-        <h1 className="text-3xl font-bold text-slate-900">Edit Room</h1>
+        <PageHeader
+          eyebrow="Administration"
+          title="Edit Room"
+          description="Update this room's details, or take it out of service."
+        />
       </div>
 
       {loading ? (
-        <p role="status" className="text-slate-600">
+        <p role="status" className="text-sm text-ink-muted">
           Loading room information...
         </p>
       ) : loadFailed ? (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-sm font-medium text-critical">
           {formError}
         </p>
       ) : (
@@ -187,10 +192,10 @@ function EditRoomPage() {
           noValidate
           aria-label="Edit a room"
           aria-busy={saving}
-          className="max-w-3xl rounded-lg bg-white p-6 shadow"
+          className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
         >
           <div className="mb-4">
-            <label htmlFor="room-name" className="mb-1 block font-medium text-slate-800">
+            <label htmlFor="room-name" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Name
             </label>
             <input
@@ -206,7 +211,7 @@ function EditRoomPage() {
           </div>
 
           <div className="mb-4">
-            <label htmlFor="room-location" className="mb-1 block font-medium text-slate-800">
+            <label htmlFor="room-location" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Location
             </label>
             <input
@@ -222,7 +227,7 @@ function EditRoomPage() {
           </div>
 
           <div className="mb-4">
-            <label htmlFor="room-capacity" className="mb-1 block font-medium text-slate-800">
+            <label htmlFor="room-capacity" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Capacity
             </label>
             <input
@@ -239,8 +244,8 @@ function EditRoomPage() {
           </div>
 
           <div className="mb-4">
-            <label htmlFor="room-description" className="mb-1 block font-medium text-slate-800">
-              Description <span className="text-slate-500">(optional)</span>
+            <label htmlFor="room-description" className="mb-1.5 block text-sm font-medium text-ink-soft">
+              Description <span className="font-normal text-ink-muted">(optional)</span>
             </label>
             <textarea
               id="room-description"
@@ -255,8 +260,8 @@ function EditRoomPage() {
           </div>
 
           <div className="mb-6">
-            <label htmlFor="room-amenities" className="mb-1 block font-medium text-slate-800">
-              Amenities <span className="text-slate-500">(comma separated, optional)</span>
+            <label htmlFor="room-amenities" className="mb-1.5 block text-sm font-medium text-ink-soft">
+              Amenities <span className="font-normal text-ink-muted">(comma separated, optional)</span>
             </label>
             <input
               id="room-amenities"
@@ -272,17 +277,17 @@ function EditRoomPage() {
           </div>
 
           <fieldset className="mb-6">
-            <legend className="mb-2 font-medium text-slate-800">
+            <legend className="mb-2 text-sm font-medium text-ink-soft">
               Operating hours
             </legend>
-            <p className="mb-3 text-sm text-slate-600">
+            <p className="mb-3 text-sm text-ink-muted">
               Choose the days this room opens. Times are campus local time.
             </p>
 
             <div className="space-y-2">
               {WEEKDAYS.map((day) => (
                 <div key={day} className="flex flex-wrap items-center gap-3">
-                  <label className="flex w-36 items-center gap-2 text-slate-800">
+                  <label className="flex w-36 items-center gap-2 text-sm text-ink-soft">
                     <input
                       type="checkbox"
                       checked={values.hours[day].enabled}
@@ -302,10 +307,10 @@ function EditRoomPage() {
                     value={values.hours[day].open}
                     disabled={!values.hours[day].enabled}
                     onChange={(value) => updateDay(day, { open: value })}
-                    className="rounded border border-slate-300 bg-white px-2 py-1 disabled:bg-slate-100 disabled:text-slate-400"
+                    className="rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-ink transition-colors focus:border-brand-500 focus:outline-none disabled:bg-canvas disabled:text-ink-muted"
                   />
 
-                  <span className="text-slate-500">to</span>
+                  <span className="font-normal text-ink-muted">to</span>
 
                   <label className="sr-only" htmlFor={`${day}-close`}>
                     {dayLabel(day)} closing time
@@ -315,7 +320,7 @@ function EditRoomPage() {
                     value={values.hours[day].close}
                     disabled={!values.hours[day].enabled}
                     onChange={(value) => updateDay(day, { close: value })}
-                    className="rounded border border-slate-300 bg-white px-2 py-1 disabled:bg-slate-100 disabled:text-slate-400"
+                    className="rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-ink transition-colors focus:border-brand-500 focus:outline-none disabled:bg-canvas disabled:text-ink-muted"
                   />
                 </div>
               ))}
@@ -327,25 +332,25 @@ function EditRoomPage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded bg-slate-900 px-5 py-2 font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-control bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
 
           {successMessage ? (
-            <p role="status" className="mt-4 text-emerald-700">
+            <p role="status" className="mt-4 text-sm font-medium text-positive">
               {successMessage}
             </p>
           ) : null}
 
           {formError ? (
-            <p role="alert" className="mt-4 text-red-600">
+            <p role="alert" className="mt-4 text-sm font-medium text-critical">
               {formError}
             </p>
           ) : null}
         </form>
       )}
-    </main>
+    </div>
   );
 }
 

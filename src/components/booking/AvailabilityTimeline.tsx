@@ -16,19 +16,25 @@ const STATE_LABELS: Record<SlotState, string> = {
   past: "past",
 };
 
+/*
+ * Slot colours.
+ *
+ * Colour alone never carries the meaning: every block also has an aria-label
+ * and a title saying what it is, and the legend repeats the mapping in words.
+ */
 const STATE_CLASSES: Record<SlotState, string> = {
-  available: "bg-green-500 hover:bg-green-600 cursor-pointer",
-  booked: "bg-red-500 cursor-not-allowed",
-  mine: "bg-purple-500 cursor-not-allowed",
-  past: "bg-slate-200 cursor-not-allowed",
+  available: "bg-emerald-400 hover:bg-emerald-500 cursor-pointer",
+  booked: "bg-rose-400 cursor-not-allowed",
+  mine: "bg-violet-400 cursor-not-allowed",
+  past: "bg-line cursor-not-allowed",
 };
 
 const LEGEND: Array<{ label: string; className: string }> = [
-  { label: "Available", className: "bg-green-500" },
-  { label: "Booked", className: "bg-red-500" },
-  { label: "Your booking", className: "bg-purple-500" },
-  { label: "Your selection", className: "bg-blue-600" },
-  { label: "Past", className: "bg-slate-200" },
+  { label: "Available", className: "bg-emerald-400" },
+  { label: "Booked", className: "bg-rose-400" },
+  { label: "Your booking", className: "bg-violet-400" },
+  { label: "Your selection", className: "bg-brand-600" },
+  { label: "Past", className: "bg-line" },
 ];
 
 /** "08:00" → "8 AM"; "13:00" → "1 PM". */
@@ -57,10 +63,16 @@ function AvailabilityTimeline({
 
   return (
     <div>
-      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Legend">
+      <ul
+        className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-muted"
+        aria-label="Legend"
+      >
         {LEGEND.map((item) => (
           <li key={item.label} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={`inline-block size-3 rounded-sm ${item.className}`} />
+            <span
+              aria-hidden="true"
+              className={`inline-block size-2.5 rounded-full ${item.className}`}
+            />
             {item.label}
           </li>
         ))}
@@ -84,15 +96,20 @@ function AvailabilityTimeline({
                   aria-label={label}
                   aria-pressed={slot.state === "available" ? selected : undefined}
                   title={label}
-                  className={`h-10 flex-1 rounded-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-100 ${
-                    selected ? "bg-blue-600 hover:bg-blue-700" : STATE_CLASSES[slot.state]
+                  className={`h-11 flex-1 rounded-[3px] transition disabled:opacity-100 ${
+                    selected
+                      ? "bg-brand-600 hover:bg-brand-700"
+                      : STATE_CLASSES[slot.state]
                   } ${disabled && slot.state === "available" ? "cursor-wait opacity-60" : ""}`}
                 />
               );
             })}
           </div>
 
-          <div aria-hidden="true" className="mt-1 flex gap-0.5 text-[10px] text-slate-500">
+          <div
+            aria-hidden="true"
+            className="mt-1.5 flex gap-0.5 text-[10px] font-medium text-ink-muted"
+          >
             {slots.map((slot) => (
               <span key={slot.start} className="flex-1 whitespace-nowrap">
                 {slot.start.endsWith(":00") ? hourLabel(slot.start) : ""}

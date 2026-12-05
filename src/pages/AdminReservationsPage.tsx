@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { getAllReservations, getRooms } from "../services/api";
 import { CancelReservationButton } from "../components/reservations/CancelReservationButton";
 import { formatCampusDate, formatCampusTimeRange } from "../utils/dateTime";
+import { Alert } from "../components/ui/Alert";
+import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { Field, SelectInput, TextInput } from "../components/ui/Field";
+import { PageHeader } from "../components/ui/PageHeader";
+import { toneForStatus } from "../utils/statusTone";
 import type {
   AdminReservation,
   AdminReservationSortField,
@@ -16,15 +24,6 @@ const STATUS_LABELS: Record<ReservationStatus, string> = {
   completed: "Completed",
   cancelled: "Cancelled",
 };
-
-const STATUS_CLASSES: Record<ReservationStatus, string> = {
-  active: "bg-emerald-100 text-emerald-800",
-  completed: "bg-slate-200 text-slate-700",
-  cancelled: "bg-red-100 text-red-800",
-};
-
-const FIELD_CLASSES =
-  "w-full rounded border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-slate-500 focus:outline-none";
 
 /** The direction a column sorts in when it is first chosen. */
 const INITIAL_ORDER: Record<AdminReservationSortField, SortOrder> = {
@@ -149,11 +148,11 @@ function AdminReservationsPage() {
     const arrow = field === sort ? (order === "asc" ? "▲" : "▼") : "";
 
     return (
-      <th scope="col" aria-sort={ariaSort(field)} className="px-4 py-3">
+      <th scope="col" aria-sort={ariaSort(field)} className="px-5 py-3">
         <button
           type="button"
           onClick={() => handleSort(field)}
-          className="flex items-center gap-1 font-semibold text-slate-700 hover:text-slate-900"
+          className="flex items-center gap-1 text-xs font-semibold tracking-wide text-ink-muted uppercase transition-colors hover:text-ink"
         >
           {label}
           <span aria-hidden="true" className="text-xs">
@@ -169,172 +168,180 @@ function AdminReservationsPage() {
   const error = !loading && result && "error" in result ? result.error : "";
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <h1 className="mb-6 text-3xl font-bold text-slate-900">
-        Manage Reservations
-      </h1>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Manage Reservations"
+        description="Every booking across campus. Filter by date, room or status, and cancel where needed."
+      />
 
-      <section
-        aria-label="Filters"
-        className="mb-6 rounded-lg bg-white p-6 shadow"
-      >
-        <div className="grid gap-4 md:grid-cols-4">
-          <div>
-            <label
-              htmlFor="filter-date"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              Date
-            </label>
-            <input
-              id="filter-date"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className={FIELD_CLASSES}
-            />
-          </div>
+      <Card>
+        <section aria-label="Filters" className="p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Date" htmlFor="filter-date">
+              <TextInput
+                id="filter-date"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
+            </Field>
 
-          <div>
-            <label
-              htmlFor="filter-room"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              Room
-            </label>
-            <select
-              id="filter-room"
-              value={roomId}
-              onChange={(event) => setRoomId(event.target.value)}
-              className={FIELD_CLASSES}
-            >
-              <option value="">All rooms</option>
-              {rooms.map((room) => (
-                <option key={room.id} value={room.id}>
-                  {room.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="filter-status"
-              className="mb-1 block font-medium text-slate-800"
-            >
-              Status
-            </label>
-            <select
-              id="filter-status"
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as ReservationStatus | "")
-              }
-              className={FIELD_CLASSES}
-            >
-              <option value="">All statuses</option>
-              {(Object.keys(STATUS_LABELS) as ReservationStatus[]).map(
-                (value) => (
-                  <option key={value} value={value}>
-                    {STATUS_LABELS[value]}
+            <Field label="Room" htmlFor="filter-room">
+              <SelectInput
+                id="filter-room"
+                value={roomId}
+                onChange={(event) => setRoomId(event.target.value)}
+              >
+                <option value="">All rooms</option>
+                {rooms.map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.name}
                   </option>
-                ),
-              )}
-            </select>
-          </div>
+                ))}
+              </SelectInput>
+            </Field>
 
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={clearFilters}
-              disabled={!hasFilters}
-              className="rounded border border-slate-300 px-5 py-2 font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
-            >
-              Clear filters
-            </button>
+            <Field label="Status" htmlFor="filter-status">
+              <SelectInput
+                id="filter-status"
+                value={status}
+                onChange={(event) =>
+                  setStatus(event.target.value as ReservationStatus | "")
+                }
+              >
+                <option value="">All statuses</option>
+                {(Object.keys(STATUS_LABELS) as ReservationStatus[]).map(
+                  (value) => (
+                    <option key={value} value={value}>
+                      {STATUS_LABELS[value]}
+                    </option>
+                  ),
+                )}
+              </SelectInput>
+            </Field>
+
+            <div className="flex items-end">
+              <Button
+                variant="secondary"
+                onClick={clearFilters}
+                disabled={!hasFilters}
+              >
+                Clear filters
+              </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Card>
 
       {loading ? (
-        <p role="status" className="text-slate-600">
-          Loading reservations...
-        </p>
+        <>
+          <p role="status" className="sr-only">
+            Loading reservations...
+          </p>
+          <Skeleton className="h-56" />
+        </>
       ) : null}
 
       {error ? (
-        <div role="alert" className="text-red-600">
-          <p className="mb-2">{error}</p>
-          <button
-            type="button"
+        <Alert tone="critical">
+          <p className="mb-3">{error}</p>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setAttempt((count) => count + 1)}
-            className="rounded border border-red-300 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-50"
           >
             Try again
-          </button>
-        </div>
+          </Button>
+        </Alert>
       ) : null}
 
       {reservations && reservations.length === 0 ? (
-        <p className="text-slate-600">
-          {hasFilters
-            ? "No reservations match these filters."
-            : "There are no reservations yet."}
-        </p>
+        <EmptyState
+          title={
+            hasFilters
+              ? "No reservations match these filters."
+              : "There are no reservations yet."
+          }
+          description={
+            hasFilters ? "Try widening the date, room or status." : undefined
+          }
+        />
       ) : null}
 
       {reservations && reservations.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg bg-white shadow">
-          <table className="min-w-full text-left text-sm">
+        <Card className="overflow-hidden">
+          <table className="table-stack text-sm">
             <caption className="sr-only">All reservations</caption>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-line bg-canvas">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold text-slate-700">
+                <th
+                  scope="col"
+                  className="px-5 py-3 text-xs font-semibold tracking-wide text-ink-muted uppercase"
+                >
                   Reserved by
                 </th>
                 {renderSortHeader("room", "Room")}
                 {renderSortHeader("date", "Date")}
-                <th scope="col" className="px-4 py-3 font-semibold text-slate-700">
+                <th
+                  scope="col"
+                  className="px-5 py-3 text-xs font-semibold tracking-wide text-ink-muted uppercase"
+                >
                   Time
                 </th>
                 {renderSortHeader("status", "Status")}
-                <th scope="col" className="px-4 py-3 font-semibold text-slate-700">
+                <th scope="col" className="px-5 py-3">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-line">
               {reservations.map((reservation) => (
-                <tr key={reservation.id} className="align-top">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">
-                      {reservation.user.name}
-                    </p>
-                    <p className="text-slate-600">{reservation.user.email}</p>
+                <tr
+                  key={reservation.id}
+                  className="align-top transition-colors sm:hover:bg-canvas/70"
+                >
+                  <td data-label="Reserved by" className="sm:px-5 sm:py-3.5">
+                    <span className="text-right sm:text-left">
+                      <span className="block font-medium text-ink">
+                        {reservation.user.name}
+                      </span>
+                      <span className="block text-ink-muted">
+                        {reservation.user.email}
+                      </span>
+                    </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">
-                      {reservation.room.name}
-                    </p>
-                    <p className="text-slate-600">{reservation.room.location}</p>
+                  <td data-label="Room" className="sm:px-5 sm:py-3.5">
+                    <span className="text-right sm:text-left">
+                      <span className="block font-medium text-ink">
+                        {reservation.room.name}
+                      </span>
+                      <span className="block text-ink-muted">
+                        {reservation.room.location}
+                      </span>
+                    </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-800">
+                  <td
+                    data-label="Date"
+                    className="whitespace-nowrap text-ink-soft sm:px-5 sm:py-3.5"
+                  >
                     {formatCampusDate(reservation.startTime)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-800">
+                  <td
+                    data-label="Time"
+                    className="whitespace-nowrap text-ink-soft sm:px-5 sm:py-3.5"
+                  >
                     {formatCampusTimeRange(
                       reservation.startTime,
                       reservation.endTime,
                     )}
                   </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_CLASSES[reservation.status]}`}
-                    >
+                  <td data-label="Status" className="sm:px-5 sm:py-3.5">
+                    <Badge tone={toneForStatus(reservation.status)}>
                       {STATUS_LABELS[reservation.status]}
-                    </span>
+                    </Badge>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="pt-2 sm:px-5 sm:py-3.5 sm:pt-3.5">
                     <CancelReservationButton
                       reservation={reservation}
                       onCancelled={handleCancelled}
@@ -344,9 +351,9 @@ function AdminReservationsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       ) : null}
-    </main>
+    </div>
   );
 }
 
