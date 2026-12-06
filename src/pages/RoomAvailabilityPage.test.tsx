@@ -169,6 +169,12 @@ describe("RoomAvailabilityPage", () => {
       await screen.findByText(/end time must be after the start time/i),
     ).toBeTruthy();
 
+    const endTime = screen.getByRole("combobox", {
+      name: "End time",
+      description: /end time must be after the start time.*campus local time/i,
+    });
+    expect(endTime.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(endTime);
     expect(searchMock).not.toHaveBeenCalled();
   });
 
@@ -181,6 +187,10 @@ describe("RoomAvailabilityPage", () => {
       await screen.findByText(/a date is required/i),
     ).toBeTruthy();
 
+    const date = screen.getByLabelText("Date");
+    expect(document.activeElement).toBe(date);
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+    expect(date.getAttribute("aria-describedby")).toBe("availability-date-error");
     expect(searchMock).not.toHaveBeenCalled();
   });
 
@@ -203,9 +213,57 @@ describe("RoomAvailabilityPage", () => {
       endTime: "03:30",
     });
 
-    expect(
-      await screen.findByText(/nonexistent campus-local time/i),
-    ).toBeTruthy();
+    const startTime = await screen.findByRole("combobox", {
+      name: "Start time",
+      description: /nonexistent campus-local time/i,
+    });
+    expect(startTime.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(startTime);
+  });
+
+  it("describes backend filter errors and focuses the first invalid filter", async () => {
+    searchMock.mockRejectedValue(new AvailabilitySearchError("Correct your filters.", {
+      location: "Choose a different location.",
+      minCapacity: "Choose a different capacity.",
+      amenities: "Choose different amenities.",
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await searchFor(user);
+
+    const location = await screen.findByRole("textbox", {
+      name: "Location",
+      description: "Choose a different location.",
+    });
+    const capacity = screen.getByRole("spinbutton", {
+      name: "Minimum capacity",
+      description: "Choose a different capacity.",
+    });
+    const amenities = screen.getByRole("group", {
+      name: "Amenities",
+      description: "Choose different amenities.",
+    });
+    for (const control of [location, capacity, amenities]) {
+      expect(control.getAttribute("aria-invalid")).toBe("true");
+    }
+    expect(document.activeElement).toBe(location);
+  });
+
+  it("focuses the amenities group when its selection is rejected", async () => {
+    searchMock.mockRejectedValue(new AvailabilitySearchError("Correct your filters.", {
+      amenities: "Choose different amenities.",
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await searchFor(user);
+
+    const amenities = await screen.findByRole("group", {
+      name: "Amenities",
+      description: "Choose different amenities.",
+    });
+    expect(document.activeElement).toBe(amenities);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Whiteboard" }));
   });
 
   it("shows an error when the search fails unexpectedly", async () => {
@@ -217,9 +275,10 @@ describe("RoomAvailabilityPage", () => {
     renderPage();
     await searchFor(user);
 
-    expect(
-      await screen.findByText(/unable to search room availability/i),
-    ).toBeTruthy();
+    const error = await screen.findByText(/unable to search room availability/i);
+    expect(document.activeElement).toBe(error);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Search" }));
   });
 });
 

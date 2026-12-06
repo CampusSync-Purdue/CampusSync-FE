@@ -1,11 +1,11 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { CancelReservationButton } from "../components/reservations/CancelReservationButton";
 import { Alert } from "../components/ui/Alert";
 import { Badge } from "../components/ui/Badge";
 import { ButtonLink } from "../components/ui/Button";
 import { Card, CardBody } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { EmptyState, LoadingMessage, Skeleton } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { toneForStatus } from "../utils/statusTone";
 import { cancelMyReservation, getMyReservations } from "../services/api";
@@ -32,7 +32,7 @@ function StatusBadge({ status }: { status: ReservationStatus }) {
 type BookingCardProps = {
   reservation: Reservation;
   now: number;
-  onCancelled?: (reservation: Reservation) => void;
+  onCancelled?: (reservation: Reservation, hadFocus: boolean) => void;
 };
 
 function BookingCard({
@@ -46,10 +46,10 @@ function BookingCard({
     new Date(reservation.startTime).getTime() > now;
 
   return (
-    <Card as="li" className="flex h-full flex-col">
-      <CardBody className="flex h-full flex-col gap-2">
+    <Card as="li" className="flex h-full min-w-0 flex-col">
+      <CardBody className="flex h-full flex-col gap-2 wrap-anywhere">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-semibold text-ink">{reservation.room.name}</h3>
+          <h3 className="min-w-0 font-semibold text-ink">{reservation.room.name}</h3>
 
           <StatusBadge status={reservation.status} />
         </div>
@@ -88,7 +88,8 @@ type BookingSectionProps = {
   reservations: Reservation[];
   emptyMessage: string;
   now: number;
-  onCancelled?: (reservation: Reservation) => void;
+  onCancelled?: BookingCardProps["onCancelled"];
+  headingRef?: Ref<HTMLHeadingElement>;
 };
 
 function BookingSection({
@@ -97,10 +98,17 @@ function BookingSection({
   emptyMessage,
   now,
   onCancelled,
+  headingRef,
 }: BookingSectionProps) {
   return (
     <section aria-label={title} className="space-y-4">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <h2
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
+        className="scroll-mt-20 text-base font-semibold text-ink"
+      >
+        {title}
+      </h2>
 
       {reservations.length === 0 ? (
         <EmptyState
@@ -145,6 +153,7 @@ function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const upcomingHeadingRef = useRef<HTMLHeadingElement>(null);
 
   // Capture the current time without calling Date.now() during render.
   const [now, setNow] = useState(() => Date.now());
@@ -182,7 +191,9 @@ function MyBookingsPage() {
    * Updates the displayed reservations immediately without requiring
    * the user to refresh the page.
    */
-  function handleCancelled(cancelledReservation: Reservation) {
+  function handleCancelled(cancelledReservation: Reservation, hadFocus: boolean) {
+    if (hadFocus) upcomingHeadingRef.current?.focus();
+
     setReservations((current) => {
       if (!current) {
         return current;
@@ -217,7 +228,7 @@ function MyBookingsPage() {
 
       {loading ? (
         <div className="space-y-4">
-          <p className="sr-only">Loading your bookings...</p>
+          <LoadingMessage>Loading your bookings...</LoadingMessage>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Skeleton className="h-44" />
             <Skeleton className="h-44" />
@@ -228,12 +239,15 @@ function MyBookingsPage() {
 
       {error ? <Alert tone="critical">{error}</Alert> : null}
 
-      {successMessage ? <Alert tone="positive">{successMessage}</Alert> : null}
+      {successMessage ? (
+        <Alert tone="positive" className="wrap-anywhere">{successMessage}</Alert>
+      ) : null}
 
       {reservations ? (
         <>
           <BookingSection
             title="Upcoming"
+            headingRef={upcomingHeadingRef}
             reservations={reservations.upcoming}
             emptyMessage="You have no upcoming bookings."
             now={now}

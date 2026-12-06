@@ -167,6 +167,10 @@ describe("RegisterPage", () => {
 
     renderPage();
     await user.click(submitButton());
+    expect(document.activeElement).toBe(screen.getByLabelText("Full name"));
+    const password = screen.getByLabelText("Password", { exact: true });
+    expect(password.getAttribute("aria-describedby")).toBe("password-error password-hint");
+    expect(document.getElementById("password-hint")?.textContent).toMatch(/uppercase letter/);
 
     await waitFor(() => {
       expect(
@@ -269,13 +273,13 @@ describe("RegisterPage", () => {
     await fillForm(user);
     await user.click(submitButton());
 
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      message,
-    );
-
-    // Once in the form-level alert, once beside the email field.
-    expect(screen.getAllByText(message).length).toBe(2);
+    const email = await screen.findByRole("textbox", {
+      name: "Email address",
+      description: message,
+    });
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(email);
+    expect(screen.getAllByText(message)).toHaveLength(1);
   });
 
   it("re-enables the form after a failed submission", async () => {
@@ -289,7 +293,7 @@ describe("RegisterPage", () => {
     await fillForm(user);
     await user.click(submitButton());
 
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(document.activeElement).toBe(await screen.findByText("Unable to reach the server."));
     expect(submitButton()).toHaveProperty("disabled", false);
   });
 
@@ -302,9 +306,8 @@ describe("RegisterPage", () => {
     await fillForm(user);
     await user.click(submitButton());
 
-    expect(await screen.findByRole("alert")).toHaveProperty(
-      "textContent",
-      "Something went wrong. Please try again.",
+    expect(document.activeElement).toBe(
+      await screen.findByText("Something went wrong. Please try again."),
     );
   });
 
@@ -319,7 +322,7 @@ describe("RegisterPage", () => {
     await fillForm(user);
     await user.click(submitButton());
 
-    await screen.findByRole("alert");
+    await screen.findByText("Unable to reach the server.");
 
     expect(screen.getByLabelText("Full name")).toHaveProperty(
       "value",

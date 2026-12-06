@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 import { Badge } from "../components/ui/Badge"
 import { Card, CardBody } from "../components/ui/Card"
 import { ButtonLink } from "../components/ui/Button"
-import { EmptyState, Skeleton } from "../components/ui/EmptyState"
+import { EmptyState, LoadingMessage, Skeleton } from "../components/ui/EmptyState"
 import { PageHeader } from "../components/ui/PageHeader"
 import { useAuth } from "../hooks/useAuth"
 import { getMyReservations } from "../services/api"
@@ -138,7 +138,7 @@ function DashboardPage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Dashboard"
-        title={`Welcome${user?.name ? `, ${user.name}` : ""}.`}
+        title={<span className="wrap-anywhere">{`Welcome${user?.name ? `, ${user.name}` : ""}.`}</span>}
         description="Reserve a study room, check what you have booked, and keep track of campus spaces."
         actions={
           <ButtonLink to="/rooms/availability">Find a room</ButtonLink>
@@ -160,11 +160,14 @@ function DashboardPage() {
         </div>
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-          </div>
+          <>
+            <LoadingMessage>Loading upcoming bookings...</LoadingMessage>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Skeleton className="h-28" />
+              <Skeleton className="h-28" />
+              <Skeleton className="h-28" />
+            </div>
+          </>
         ) : upcoming.length === 0 ? (
           <EmptyState
             title="Nothing booked yet"
@@ -178,10 +181,10 @@ function DashboardPage() {
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((reservation) => (
-              <Card key={reservation.id} as="li">
-                <CardBody className="space-y-2">
+              <Card key={reservation.id} as="li" className="min-w-0">
+                <CardBody className="space-y-2 wrap-anywhere">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold text-ink">
+                    <p className="min-w-0 font-semibold text-ink">
                       {reservation.room.name}
                     </p>
                     <Badge tone={toneForStatus(reservation.status)}>

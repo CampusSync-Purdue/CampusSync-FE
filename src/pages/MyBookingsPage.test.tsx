@@ -419,17 +419,11 @@ describe("MyBookingsPage", () => {
 
       renderPage();
 
-      await user.click(
-        await screen.findByRole("button", {
-          name: "Cancel reservation",
-        }),
-      );
-
-      await user.click(
-        screen.getByRole("button", {
-          name: "Yes, cancel it",
-        }),
-      );
+      const action = await screen.findByRole("button", { name: "Cancel reservation" });
+      action.focus();
+      await user.keyboard("{Enter}");
+      await user.tab();
+      await user.keyboard("{Enter}");
 
       await waitFor(() => {
         expect(cancelMock).toHaveBeenCalledWith(booking.id);
@@ -456,6 +450,9 @@ describe("MyBookingsPage", () => {
       expect(
         within(upcoming).queryByText("Study Room 101"),
       ).toBeNull();
+      expect(document.activeElement).toBe(
+        within(upcoming).getByRole("heading", { name: "Upcoming" }),
+      );
 
       expect(
         screen.getByRole("status").textContent,
