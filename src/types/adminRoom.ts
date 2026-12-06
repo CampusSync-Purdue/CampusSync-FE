@@ -92,12 +92,14 @@ export class CreateRoomError extends Error {
 export type AdminRoom = NewRoomRequest & {
   id: string;
   isActive: boolean;
+  upcomingActiveReservationCount: number;
 };
 
 /** Response from updating or deactivating a room. */
 export type RoomManagementSuccess = {
   message: string;
-  room: AdminRoom;
+  room: Omit<AdminRoom, "upcomingActiveReservationCount"> &
+    Partial<Pick<AdminRoom, "upcomingActiveReservationCount">>;
 };
 
 /**
@@ -114,5 +116,18 @@ export class RoomManagementError extends Error {
     super(message);
     this.name = "RoomManagementError";
     this.fieldErrors = fieldErrors;
+  }
+}
+
+export class RoomDeactivationConflictError extends RoomManagementError {
+  readonly upcomingActiveReservationCount?: number;
+
+  constructor(
+    message: string,
+    upcomingActiveReservationCount?: number,
+  ) {
+    super(message);
+    this.name = "RoomDeactivationConflictError";
+    this.upcomingActiveReservationCount = upcomingActiveReservationCount;
   }
 }
