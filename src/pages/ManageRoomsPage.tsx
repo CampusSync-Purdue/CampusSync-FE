@@ -34,7 +34,11 @@ function ManageRoomsPage() {
     !deactivationError?.refreshFailed;
 
   useEffect(() => {
-    const dialog = dialogRef.current!;
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+
     if (dialogOpen) {
       dialog.showModal();
       dialog.querySelector("button")?.focus();
@@ -100,7 +104,8 @@ function ManageRoomsPage() {
       );
 
       setSuccess(`${room.name} has been deactivated.`);
-      returnFocusRef.current = document.getElementById(`edit-room-${room.id}`);
+      returnFocusRef.current =
+        document.getElementById(`edit-room-${room.id}`) ?? headerRef.current;
       setConfirmRoomId(null);
     } catch (error) {
       const message =
@@ -168,86 +173,88 @@ function ManageRoomsPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <table className="table-stack text-sm">
-            <thead className="bg-canvas text-xs tracking-wide text-ink-muted uppercase">
-              <tr>
-                <th scope="col" className="px-5 py-3 font-semibold">Room</th>
-                <th scope="col" className="px-5 py-3 font-semibold">Location</th>
-                <th scope="col" className="px-5 py-3 font-semibold">Capacity</th>
-                <th scope="col" className="px-5 py-3 font-semibold">Upcoming active reservations</th>
-                <th scope="col" className="px-5 py-3 font-semibold">Status</th>
-                <th scope="col" className="px-5 py-3 font-semibold">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-line">
-              {rooms.map((room) => (
-                <tr key={room.id} className="transition-colors sm:hover:bg-canvas/70">
-                  <td
-                    data-label="Room"
-                    className="font-medium text-ink sm:px-5 sm:py-3.5"
-                  >
-                    {room.name}
-                  </td>
-
-                  <td
-                    data-label="Location"
-                    className="text-ink-muted sm:px-5 sm:py-3.5"
-                  >
-                    {room.location}
-                  </td>
-
-                  <td
-                    data-label="Capacity"
-                    className="text-ink-muted sm:px-5 sm:py-3.5"
-                  >
-                    {room.capacity}
-                  </td>
-
-                  <td
-                    data-label="Upcoming active reservations"
-                    className="text-ink-muted sm:px-5 sm:py-3.5"
-                  >
-                    {room.upcomingActiveReservationCount}
-                  </td>
-
-                  <td data-label="Status" className="sm:px-5 sm:py-3.5">
-                    <Badge tone={room.isActive ? "positive" : "neutral"}>
-                      {room.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </td>
-
-                  <td className="sm:px-5 sm:py-3.5">
-                    <div className="flex flex-wrap items-center gap-4 pt-1 sm:gap-3 sm:pt-0">
-                      <Link
-                        id={`edit-room-${room.id}`}
-                        to={`/admin/rooms/${room.id}/edit`}
-                        className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
-                      >
-                        Edit
-                      </Link>
-
-                      {room.isActive && (
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            returnFocusRef.current = event.currentTarget;
-                            setConfirmRoomId(room.id);
-                            setDeactivationError(null);
-                            setError("");
-                            setSuccess("");
-                          }}
-                          className="font-semibold text-critical hover:underline"
-                        >
-                          Deactivate
-                        </button>
-                      )}
-                    </div>
-                  </td>
+          <div className="manage-rooms-scroll">
+            <table className="table-stack manage-rooms-table text-sm">
+              <thead className="bg-canvas text-xs tracking-wide text-ink-muted uppercase">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">Room</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Location</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Capacity</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Upcoming active reservations</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Status</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody className="divide-y divide-line">
+                {rooms.map((room) => (
+                  <tr key={room.id} className="transition-colors sm:hover:bg-canvas/70">
+                    <td
+                      data-label="Room"
+                      className="font-medium text-ink sm:px-5 sm:py-3.5"
+                    >
+                      <span className="manage-rooms-cell-content">{room.name}</span>
+                    </td>
+
+                    <td
+                      data-label="Location"
+                      className="text-ink-muted sm:px-5 sm:py-3.5"
+                    >
+                      <span className="manage-rooms-cell-content">{room.location}</span>
+                    </td>
+
+                    <td
+                      data-label="Capacity"
+                      className="text-ink-muted sm:px-5 sm:py-3.5"
+                    >
+                      {room.capacity}
+                    </td>
+
+                    <td
+                      data-label="Upcoming active reservations"
+                      className="text-ink-muted sm:px-5 sm:py-3.5"
+                    >
+                      {room.upcomingActiveReservationCount}
+                    </td>
+
+                    <td data-label="Status" className="sm:px-5 sm:py-3.5">
+                      <Badge tone={room.isActive ? "positive" : "neutral"}>
+                        {room.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </td>
+
+                    <td className="sm:px-5 sm:py-3.5">
+                      <div className="flex flex-wrap items-center gap-4 pt-1 sm:gap-3 sm:pt-0">
+                        <Link
+                          id={`edit-room-${room.id}`}
+                          to={`/admin/rooms/${room.id}/edit`}
+                          className="font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+                        >
+                          Edit
+                        </Link>
+
+                        {room.isActive && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              returnFocusRef.current = event.currentTarget;
+                              setConfirmRoomId(room.id);
+                              setDeactivationError(null);
+                              setError("");
+                              setSuccess("");
+                            }}
+                            className="font-semibold text-critical hover:underline"
+                          >
+                            Deactivate
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 
@@ -257,6 +264,14 @@ function ManageRoomsPage() {
         aria-modal="true"
         aria-labelledby="deactivate-title"
         aria-describedby="deactivate-description"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            if (!deactivatingId) {
+              setConfirmRoomId(null);
+            }
+          }
+        }}
         onCancel={(event) => {
           event.preventDefault();
           if (!deactivatingId) {
@@ -276,7 +291,7 @@ function ManageRoomsPage() {
 
             <p
               id="deactivate-description"
-              className="mb-6 text-sm leading-6 text-ink-muted"
+              className="mb-6 text-sm leading-6 text-ink-muted [overflow-wrap:anywhere]"
             >
               <strong>{confirmRoom.name}</strong> has {count} upcoming active{" "}
               {count === 1 ? "reservation" : "reservations"}.{" "}
@@ -298,6 +313,7 @@ function ManageRoomsPage() {
             <div className="flex justify-end gap-3">
               <Button
                 variant="secondary"
+                autoFocus
                 aria-disabled={Boolean(deactivatingId)}
                 onClick={() => {
                   if (!deactivatingId) {

@@ -212,7 +212,29 @@ describe("ManageRoomsPage", () => {
 
     const trigger = await screen.findByRole("button", { name: "Deactivate" });
     await user.click(trigger);
-    fireEvent(screen.getByRole("alertdialog"), new Event("cancel", { cancelable: true }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(deactivateMock).not.toHaveBeenCalled();
+  });
+
+  it("dismisses the dialog on Escape and restores focus", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const trigger = await screen.findByRole("button", { name: "Deactivate" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("alertdialog");
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+
+    await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
