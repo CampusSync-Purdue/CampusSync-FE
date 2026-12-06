@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAllReservations, getRooms } from "../services/api";
+import { getAdminRooms, getAllReservations } from "../services/api";
 import { CancelReservationButton } from "../components/reservations/CancelReservationButton";
 import { formatCampusDate, formatCampusTimeRange } from "../utils/dateTime";
 import { Alert } from "../components/ui/Alert";
@@ -17,7 +17,7 @@ import type {
   ReservationStatus,
   SortOrder,
 } from "../types/reservation";
-import type { Room } from "../types/room";
+import type { AdminRoom } from "../types/adminRoom";
 
 const STATUS_LABELS: Record<ReservationStatus, string> = {
   active: "Active",
@@ -53,7 +53,7 @@ function AdminReservationsPage() {
   const [order, setOrder] = useState<SortOrder>("desc");
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const [rooms, setRooms] = useState<AdminRoom[]>([]);
 
   const queryKey = JSON.stringify({ date, roomId, status, sort, order, attempt });
   const loading = result?.key !== queryKey;
@@ -89,7 +89,7 @@ function AdminReservationsPage() {
   useEffect(() => {
     // The room filter is a convenience: if rooms cannot be loaded, the list
     // still works and the filter offers only "All rooms".
-    getRooms()
+    getAdminRooms()
       .then((loaded) =>
         setRooms([...loaded].sort((a, b) => a.name.localeCompare(b.name))),
       )
