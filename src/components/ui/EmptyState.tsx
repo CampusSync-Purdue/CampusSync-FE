@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+export function LoadingMessage({ children }: { children: ReactNode }) {
+  return <p role="status" className="text-sm text-ink-muted">{children}</p>;
+}
+
 /**
  * Shown where a list has nothing in it. An empty list is a normal state, not
  * an error, so it gets a calm panel and, where there is one, the action that

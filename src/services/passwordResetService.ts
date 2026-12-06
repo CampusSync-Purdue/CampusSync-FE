@@ -9,6 +9,18 @@ const CONNECTION_ERROR_MESSAGE =
 export const PASSWORD_RESET_REQUEST_MESSAGE =
   "If an account with that email address exists, you will receive password-reset instructions.";
 
+export const INVALID_RESET_EMAIL_MESSAGE = "Enter a valid email address.";
+
+export class PasswordResetRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "PasswordResetRequestError";
+    this.status = status;
+  }
+}
+
 export type ResetPasswordRequest = {
   token: string;
   newPassword: string;
@@ -53,9 +65,11 @@ async function postPasswordResetRequest(
     const message =
       typeof body?.message === "string" && body.message.length > 0
         ? body.message
-        : GENERIC_ERROR_MESSAGE;
+        : response.status === 429
+          ? "Too many password-reset requests. Please try again later."
+          : GENERIC_ERROR_MESSAGE;
 
-    throw new Error(message);
+    throw new PasswordResetRequestError(message, response.status);
   }
 }
 

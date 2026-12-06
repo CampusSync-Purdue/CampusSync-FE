@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { useValidationFocus } from "../../hooks/useValidationFocus";
 import { getReservationRules } from "../../services/api";
 import { describeMaxDuration } from "../../validation/availabilityValidation";
 import {
@@ -39,6 +40,7 @@ interface BookingFormProps {
   room: Room;
   onBooked: (result: CreateReservationResponse) => void;
   initialDate?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 type AvailabilityState = {
@@ -55,7 +57,7 @@ const IDLE_AVAILABILITY: AvailabilityState = {
   error: "",
 };
 
-function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
+function BookingForm({ room, onBooked, initialDate = "", headingRef }: BookingFormProps) {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,6 +70,7 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
   const [fieldErrors, setFieldErrors] = useState<ReservationFieldErrors>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
   const [availability, setAvailability] = useState<AvailabilityState>(IDLE_AVAILABILITY);
   // State updates are async, so a fast double-click could submit twice before
   // `submitting` re-renders. The ref blocks the second call synchronously.
@@ -272,6 +275,7 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setFormError("Please correct the highlighted fields.");
+      focusValidationError();
       return;
     }
 
@@ -309,6 +313,7 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
       } else {
         setFormError("Something went wrong. Please try again.");
       }
+      focusValidationError();
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -326,7 +331,12 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
     <Card as="section">
       <CardBody>
         <div aria-labelledby="booking-form-heading">
-      <h2 id="booking-form-heading" className="text-xl font-bold text-ink">
+      <h2
+        id="booking-form-heading"
+        ref={headingRef}
+        tabIndex={-1}
+        className="scroll-mt-20 text-xl font-bold text-ink"
+      >
         Book this room
       </h2>
 
@@ -337,11 +347,22 @@ function BookingForm({ room, onBooked, initialDate = "" }: BookingFormProps) {
 
       {formError && (
         <div className="mb-5">
-          <Alert tone="critical">{formError}</Alert>
+          <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1}>
+            <p>{formError}</p>
+            {fieldErrors.roomId && (
+              <>
+                {fieldErrors.roomId !== formError && <p className="mt-2">{fieldErrors.roomId}</p>}
+                <Link to="/rooms" className="mt-2 inline-block underline">Back to rooms</Link>
+              </>
+            )}
+            {noTimesLeft && !fieldErrors.date && (
+              <p className="mt-2">No times left on this day. Choose another date.</p>
+            )}
+          </Alert>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate aria-busy={submitting}>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={submitting}>
         <div className="mb-5">
           <Field
             label="Date"

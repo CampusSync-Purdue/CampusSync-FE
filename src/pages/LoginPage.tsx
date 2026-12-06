@@ -5,6 +5,7 @@ import { Alert } from "../components/ui/Alert"
 import { Button } from "../components/ui/Button"
 import { Field, TextInput } from "../components/ui/Field"
 import { useAuth } from "../hooks/useAuth"
+import { useValidationFocus } from "../hooks/useValidationFocus"
 import type { LoginCredentials } from "../types/auth"
 
 const initialCredentials: LoginCredentials = {
@@ -20,7 +21,9 @@ function LoginPage() {
     useState<LoginCredentials>(initialCredentials)
 
   const [error, setError] = useState("")
+  const [fieldErrors, setFieldErrors] = useState<Partial<LoginCredentials>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus()
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
@@ -35,6 +38,7 @@ function LoginPage() {
     }))
 
     setError("")
+    setFieldErrors((current) => ({ ...current, [name]: undefined }))
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -44,15 +48,26 @@ function LoginPage() {
     const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
     if (!email || !credentials.password) {
+      setFieldErrors({
+        email: !email
+          ? "Enter your email address."
+          : emailIsValid ? undefined : "Enter a valid email address.",
+        password: credentials.password ? undefined : "Enter your password.",
+      })
       setError("Enter both your email address and password.")
+      focusValidationError()
       return
     }
 
     if (!emailIsValid) {
-      setError("Enter a valid email address.")
+      setFieldErrors({ email: "Enter a valid email address." })
+      setError("")
+      focusValidationError()
       return
     }
 
+    setFieldErrors({})
+    setError("")
     setIsSubmitting(true)
 
     try {
@@ -68,6 +83,7 @@ function LoginPage() {
           ? caughtError.message
           : "Unable to sign in. Please try again.",
       )
+      focusValidationError()
     } finally {
       setIsSubmitting(false)
     }
@@ -89,8 +105,8 @@ function LoginPage() {
         </p>
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Field label="Email" htmlFor="email">
+      <form ref={formRef} className="space-y-5" onSubmit={handleSubmit} noValidate>
+        <Field label="Email" htmlFor="email" error={fieldErrors.email}>
           <TextInput
             id="email"
             name="email"
@@ -100,11 +116,13 @@ function LoginPage() {
             onChange={handleChange}
             placeholder="you@school.edu"
             disabled={isSubmitting}
+            invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? "email-error" : undefined}
           />
         </Field>
 
         <div>
-          <Field label="Password" htmlFor="password">
+          <Field label="Password" htmlFor="password" error={fieldErrors.password}>
             <TextInput
               id="password"
               name="password"
@@ -114,6 +132,8 @@ function LoginPage() {
               onChange={handleChange}
               placeholder="Enter your password"
               disabled={isSubmitting}
+              invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? "password-error" : undefined}
             />
           </Field>
 
@@ -125,7 +145,11 @@ function LoginPage() {
           </Link>
         </div>
 
-        {error && <Alert tone="critical">{error}</Alert>}
+        {error && (
+          <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1}>
+            {error}
+          </Alert>
+        )}
 
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting && (

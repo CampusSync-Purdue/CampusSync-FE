@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import BookingConfirmation from "../components/booking/BookingConfirmation";
 import BookingForm from "../components/booking/BookingForm";
@@ -9,7 +9,7 @@ import type { Room } from "../types/room";
 import { toZonedDateTime } from "../utils/campusTime";
 import { Alert } from "../components/ui/Alert";
 import { Card, CardBody } from "../components/ui/Card";
-import { Skeleton } from "../components/ui/EmptyState";
+import { LoadingMessage, Skeleton } from "../components/ui/EmptyState";
 
 function RoomDetailsPage() {
   const { roomId } = useParams();
@@ -19,6 +19,11 @@ function RoomDetailsPage() {
   const [error, setError] = useState("");
   const [booking, setBooking] = useState<CreateReservationResponse | null>(null);
   const [lastBookingDate, setLastBookingDate] = useState("");
+  const bookingHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    if (booking || lastBookingDate) bookingHeadingRef.current?.focus();
+  }, [booking, lastBookingDate]);
 
   useEffect(() => {
     async function loadRoom() {
@@ -58,7 +63,7 @@ function RoomDetailsPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
-        <p className="sr-only">Loading room details...</p>
+        <LoadingMessage>Loading room details...</LoadingMessage>
         <Skeleton className="h-48" />
         <Skeleton className="h-64" />
       </div>
@@ -94,7 +99,7 @@ function RoomDetailsPage() {
       </Link>
 
       <Card>
-        <CardBody className="space-y-5">
+        <CardBody className="space-y-5 wrap-anywhere">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <h1 className="text-2xl font-bold text-ink">{room.name}</h1>
 
@@ -150,12 +155,14 @@ function RoomDetailsPage() {
             reservation={booking.reservation}
             message={booking.message}
             onBookAnother={handleBookAnother}
+            headingRef={bookingHeadingRef}
           />
         ) : (
           <BookingForm
             room={room}
             onBooked={handleBooked}
             initialDate={lastBookingDate}
+            headingRef={bookingHeadingRef}
           />
         )}
       </div>

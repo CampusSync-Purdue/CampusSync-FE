@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { ReservationConfirmation } from "../../types/reservation";
 import {
   campusTimeZoneName,
@@ -14,6 +15,7 @@ interface BookingConfirmationProps {
   reservation: ReservationConfirmation;
   message: string;
   onBookAnother: () => void;
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 const STATUS_LABELS: Record<ReservationConfirmation["status"], string> = {
@@ -26,6 +28,7 @@ function BookingConfirmation({
   reservation,
   message,
   onBookAnother,
+  headingRef,
 }: BookingConfirmationProps) {
   const zone = campusTimeZoneName(new Date(reservation.startTime));
 
@@ -41,7 +44,7 @@ function BookingConfirmation({
       <CardBody>
         <div
           aria-labelledby="booking-confirmation-heading"
-          className="space-y-6"
+          className="space-y-6 wrap-anywhere"
         >
           <div className="flex items-start gap-3">
             <span
@@ -61,10 +64,12 @@ function BookingConfirmation({
               </svg>
             </span>
 
-            <div>
+            <div className="min-w-0">
               <h2
                 id="booking-confirmation-heading"
-                className="text-xl font-bold text-ink"
+                ref={headingRef}
+                tabIndex={-1}
+                className="scroll-mt-20 text-xl font-bold text-ink"
               >
                 Booking confirmed
               </h2>

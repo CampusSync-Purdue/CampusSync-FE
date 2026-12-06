@@ -137,10 +137,36 @@ describe("BookingForm", () => {
 
     await user.click(submitButton());
 
-    expect(screen.getByRole("alert").textContent).toBe("Please correct the highlighted fields.");
-    expect(screen.getByText("Choose a date.")).toBeTruthy();
-    expect(screen.getByLabelText("Date").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Please correct the highlighted fields.")).toBeTruthy();
+    const date = screen.getByLabelText("Date");
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+    expect(date.getAttribute("aria-describedby")).toBe("booking-date-error");
+    expect(document.getElementById("booking-date-error")?.textContent).toBe("Choose a date.");
+    expect(document.activeElement).toBe(date);
+    expect(screen.getByRole("combobox", { name: "Start time", description: "Choose a start time." })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "End time", description: "Choose an end time." })).toBeTruthy();
     expect(createReservationMock).not.toHaveBeenCalled();
+  });
+
+  it("focuses the rejected time control after a backend validation error", async () => {
+    const user = userEvent.setup();
+    createReservationMock.mockRejectedValueOnce(
+      new ReservationError("Please correct the highlighted fields.", 400, {
+        endTime: "Choose an earlier end time.",
+      }),
+    );
+    renderForm();
+    await fillValidBooking(user);
+    await user.click(submitButton());
+
+    const endTime = await screen.findByRole("combobox", {
+      name: "End time",
+      description: "Choose an earlier end time.",
+    });
+    expect(endTime.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(endTime);
+    await user.selectOptions(endTime, "10:30");
+    expect(endTime.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("limits end times to 3 hours after the chosen start", async () => {
@@ -249,6 +275,22 @@ describe("BookingForm", () => {
     expect(screen.getAllByRole("button", { name: /selected$/ })).toHaveLength(4);
   });
 
+  it("can select the last timeline slot with the keyboard", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await chooseTomorrow();
+    const start = screen.getByRole("combobox", { name: "Start time" });
+    start.focus();
+    await user.tab({ shift: true });
+
+    const slot = screen.getByRole("button", { name: /7:30 PM to 8:00 PM, available/ });
+    expect(document.activeElement).toBe(slot);
+    await user.keyboard(" ");
+    expect(slot.getAttribute("aria-pressed")).toBe("true");
+    expect(start).toHaveProperty("value", "19:30");
+    expect(screen.getByRole("combobox", { name: "End time" })).toHaveProperty("value", "20:00");
+  });
+
   it("starts a new selection when a later click would pass a booking", async () => {
     const user = userEvent.setup();
     getRoomAvailabilityMock.mockResolvedValue(availabilityWith([bookedAt("14:00", "14:30")]));
@@ -339,9 +381,9 @@ describe("BookingForm", () => {
     await fillValidBooking(user);
     await user.click(submitButton());
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
+    expect(await screen.findByText(
       "That time is no longer available. Choose a different time.",
-    );
+    )).toBeTruthy();
     expect(screen.getByText("This room is already booked.")).toBeTruthy();
     expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe(tomorrow);
     expect((screen.getByLabelText("Start time") as HTMLSelectElement).value).toBe("10:00");
@@ -372,6 +414,9 @@ describe("BookingForm", () => {
     await fillValidBooking(user);
     await user.click(submitButton());
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Unable to reach the server.");
+    const message = await screen.findByText("Unable to reach the server.");
+    expect(document.activeElement).toBe(message.parentElement);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Date"));
   });
 });

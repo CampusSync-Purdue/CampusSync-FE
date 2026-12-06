@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cancelReservation } from "../../services/api";
 import {
   CancelReservationError,
@@ -9,8 +9,8 @@ import { Button } from "../ui/Button";
 type CancelReservationButtonProps = {
   reservation: Reservation;
 
-  /** Called after a successful cancellation. */
-  onCancelled: (reservation: Reservation) => void;
+  /** The caller can move focus to a stable target if this action had focus. */
+  onCancelled: (reservation: Reservation, hadFocus: boolean) => void;
 
   /**
    * Cancellation API function.
@@ -36,19 +36,47 @@ export function CancelReservationButton({
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
+  const confirmationId = useId();
+  const errorId = useId();
+  const confirmationRef = useRef<HTMLDivElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (confirming) {
+      keepRef.current?.focus();
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      cancelRef.current?.focus();
+    }
+  }, [confirming]);
 
   if (reservation.status !== "active") {
     return null;
   }
 
+  function confirmationHasFocus() {
+    return confirmationRef.current?.contains(document.activeElement) ?? false;
+  }
+
+  function dismissConfirmation() {
+    if (!cancelling) {
+      restoreFocus.current = true;
+      setConfirming(false);
+    }
+  }
+
   async function handleCancel() {
+    if (cancelling) return;
+
     setCancelling(true);
     setError("");
 
     try {
       const result = await cancelAction(reservation.id);
 
-      onCancelled(result.reservation);
+      onCancelled(result.reservation, confirmationHasFocus());
     } catch (caught) {
       setError(
         caught instanceof CancelReservationError
@@ -56,6 +84,7 @@ export function CancelReservationButton({
           : "Unable to cancel the reservation. Please try again.",
       );
 
+      restoreFocus.current = confirmationHasFocus();
       setConfirming(false);
     } finally {
       setCancelling(false);
@@ -66,15 +95,20 @@ export function CancelReservationButton({
     return (
       <div>
         <Button
+          ref={cancelRef}
           variant="danger"
           size="sm"
-          onClick={() => setConfirming(true)}
+          aria-describedby={error ? errorId : undefined}
+          onClick={() => {
+            setError("");
+            setConfirming(true);
+          }}
         >
           Cancel reservation
         </Button>
 
         {error ? (
-          <p role="alert" className="mt-2 text-sm font-medium text-critical">
+          <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-critical">
             {error}
           </p>
         ) : null}
@@ -83,31 +117,47 @@ export function CancelReservationButton({
   }
 
   return (
-    <div>
-      <p className="mb-2.5 text-sm text-ink-soft">
+    <div
+      ref={confirmationRef}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !cancelling) {
+          event.preventDefault();
+          event.stopPropagation();
+          dismissConfirmation();
+        }
+      }}
+    >
+      <p id={confirmationId} className="mb-2.5 text-sm text-ink-soft wrap-anywhere">
         Cancel this reservation for {reservation.room.name}? This cannot be
         undone.
       </p>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
-          size="sm"
-          onClick={handleCancel}
-          disabled={cancelling}
-          className="bg-critical hover:bg-critical/90"
-        >
-          {cancelling ? "Cancelling..." : "Yes, cancel it"}
-        </Button>
-
-        <Button
+          ref={keepRef}
           variant="secondary"
           size="sm"
-          onClick={() => setConfirming(false)}
-          disabled={cancelling}
+          onClick={dismissConfirmation}
+          aria-describedby={confirmationId}
+          aria-disabled={cancelling}
+          className="aria-disabled:opacity-55"
         >
           Keep it
         </Button>
+
+        <Button
+          size="sm"
+          onClick={handleCancel}
+          aria-describedby={confirmationId}
+          aria-disabled={cancelling}
+          className="bg-critical hover:bg-critical/90 aria-disabled:opacity-55"
+        >
+          {cancelling ? "Cancelling..." : "Yes, cancel it"}
+        </Button>
       </div>
+      <span role="status" className="sr-only">
+        {cancelling ? "Cancelling reservation..." : ""}
+      </span>
     </div>
   );
 }

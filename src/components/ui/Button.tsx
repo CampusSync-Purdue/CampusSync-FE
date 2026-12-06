@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "../../utils/cn";
 
@@ -33,7 +33,7 @@ type CommonProps = {
 };
 
 type ButtonProps = CommonProps &
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
+  Omit<ComponentPropsWithRef<"button">, "className" | "children">;
 
 export function Button({
   variant = "primary",

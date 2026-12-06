@@ -18,6 +18,7 @@ import { Card, CardBody } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Field, TextInput } from "../components/ui/Field";
 import { PageHeader } from "../components/ui/PageHeader";
+import { useValidationFocus } from "../hooks/useValidationFocus";
 import {
   AvailabilitySearchError,
   EMPTY_AVAILABILITY_FORM,
@@ -25,18 +26,6 @@ import {
   type AvailabilityFormValues,
   type AvailabilityResult,
 } from "../types/availability";
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p role="alert" className="mt-1.5 text-sm text-critical">
-      {message}
-    </p>
-  );
-}
 
 /**
  * Room availability search (US-06).
@@ -57,6 +46,7 @@ function RoomAvailabilityPage() {
     null,
   );
   const [availableAmenities, setAvailableAmenities] = useState<string[]>([]);
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
 
   useEffect(() => {
     // The limit is shown as guidance. If it cannot be read the form still
@@ -73,11 +63,11 @@ function RoomAvailabilityPage() {
           new Map(
             rooms
               .flatMap((room) => room.amenities)
-             .map((amenity) => [amenity.toLowerCase(), amenity] as const),
+              .map((amenity) => [amenity.toLowerCase(), amenity] as const),
           ).values(),
         ).sort((a, b) => a.localeCompare(b));
 
-       setAvailableAmenities(amenities);
+        setAvailableAmenities(amenities);
     })
       .catch(() => setAvailableAmenities([]));
   }, []);
@@ -139,6 +129,7 @@ function RoomAvailabilityPage() {
       setFieldErrors(errors);
       setFormError("");
       setResult(null);
+      focusValidationError();
 
       return;
     }
@@ -154,10 +145,13 @@ function RoomAvailabilityPage() {
 
       if (error instanceof AvailabilitySearchError) {
         setFieldErrors(error.fieldErrors);
-        setFormError(error.message);
+        if (!Object.values(error.fieldErrors).includes(error.message)) {
+          setFormError(error.message);
+        }
       } else {
         setFormError("Unable to search room availability. Please try again.");
       }
+      focusValidationError();
     } finally {
       setSearching(false);
     }
@@ -174,58 +168,58 @@ function RoomAvailabilityPage() {
       <Card>
         <CardBody>
           <form
+            ref={formRef}
             onSubmit={handleSubmit}
             noValidate
             aria-label="Search room availability"
           >
             <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <Field label="Date" htmlFor="availability-date">
-                  <TextInput
-                    id="availability-date"
-                    name="date"
-                    type="date"
-                    value={values.date}
-                    onChange={(event) => updateField("date", event.target.value)}
-                    invalid={Boolean(fieldErrors.date)}
-                  />
-                </Field>
+              <Field label="Date" htmlFor="availability-date" error={fieldErrors.date}>
+                <TextInput
+                  id="availability-date"
+                  name="date"
+                  type="date"
+                  value={values.date}
+                  onChange={(event) => updateField("date", event.target.value)}
+                  invalid={Boolean(fieldErrors.date)}
+                  aria-describedby={fieldErrors.date ? "availability-date-error" : undefined}
+                />
+              </Field>
 
-                <FieldError message={fieldErrors.date} />
-              </div>
+              <Field label="Start time" htmlFor="availability-start-time" error={fieldErrors.startTime}>
+                <TimeSelect
+                  id="availability-start-time"
+                  name="startTime"
+                  value={values.startTime}
+                  onChange={(value) => updateField("startTime", value)}
+                  invalid={Boolean(fieldErrors.startTime)}
+                  aria-describedby={
+                    fieldErrors.startTime
+                      ? "availability-start-time-error availability-time-hint"
+                      : "availability-time-hint"
+                  }
+                  placeholder="Select a start time"
+                />
+              </Field>
 
-              <div>
-                <Field label="Start time" htmlFor="availability-start-time">
-                  <TimeSelect
-                    id="availability-start-time"
-                    name="startTime"
-                    value={values.startTime}
-                    onChange={(value) => updateField("startTime", value)}
-                    invalid={Boolean(fieldErrors.startTime)}
-                    placeholder="Select a start time"
-                  />
-                </Field>
-
-                <FieldError message={fieldErrors.startTime} />
-              </div>
-
-              <div>
-                <Field label="End time" htmlFor="availability-end-time">
-                  <TimeSelect
-                    id="availability-end-time"
-                    name="endTime"
-                    value={values.endTime}
-                    onChange={(value) => updateField("endTime", value)}
-                    invalid={Boolean(fieldErrors.endTime)}
-                    placeholder="Select an end time"
-                  />
-                </Field>
-
-                <FieldError message={fieldErrors.endTime} />
-              </div>
+              <Field label="End time" htmlFor="availability-end-time" error={fieldErrors.endTime}>
+                <TimeSelect
+                  id="availability-end-time"
+                  name="endTime"
+                  value={values.endTime}
+                  onChange={(value) => updateField("endTime", value)}
+                  invalid={Boolean(fieldErrors.endTime)}
+                  aria-describedby={
+                    fieldErrors.endTime
+                      ? "availability-end-time-error availability-time-hint"
+                      : "availability-time-hint"
+                  }
+                  placeholder="Select an end time"
+                />
+              </Field>
             </div>
 
-            <p className="mt-3 text-sm text-ink-muted">
+            <p id="availability-time-hint" className="mt-3 text-sm text-ink-muted">
               Times are campus local time.
               {maxDurationMinutes !== null
                 ? ` Reservations may be up to ${describeMaxDuration(maxDurationMinutes)}.`
@@ -239,49 +233,49 @@ function RoomAvailabilityPage() {
               </h2>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <Field label="Location" htmlFor="availability-location">
-                    <TextInput
-                      id="availability-location"
-                      name="location"
-                      type="text"
-                      placeholder="e.g. Library"
-                      value={values.location}
-                      onChange={(event) =>
-                        updateField("location", event.target.value)
-                      }
-                      invalid={Boolean(fieldErrors.location)}
-                    />
-                  </Field>
+                <Field label="Location" htmlFor="availability-location" error={fieldErrors.location}>
+                  <TextInput
+                    id="availability-location"
+                    name="location"
+                    type="text"
+                    placeholder="e.g. Library"
+                    value={values.location}
+                    onChange={(event) =>
+                      updateField("location", event.target.value)
+                    }
+                    invalid={Boolean(fieldErrors.location)}
+                    aria-describedby={fieldErrors.location ? "availability-location-error" : undefined}
+                  />
+                </Field>
 
-                  <FieldError message={fieldErrors.location} />
-                </div>
-
-                <div>
-                  <Field
-                    label="Minimum capacity"
-                    htmlFor="availability-min-capacity"
-                  >
-                    <TextInput
-                      id="availability-min-capacity"
-                      name="minCapacity"
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="e.g. 8"
-                      value={values.minCapacity}
-                      onChange={(event) =>
-                        updateField("minCapacity", event.target.value)
-                      }
-                      invalid={Boolean(fieldErrors.minCapacity)}
-                    />
-                  </Field>
-
-                  <FieldError message={fieldErrors.minCapacity} />
-                </div>
+                <Field
+                  label="Minimum capacity"
+                  htmlFor="availability-min-capacity"
+                  error={fieldErrors.minCapacity}
+                >
+                  <TextInput
+                    id="availability-min-capacity"
+                    name="minCapacity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="e.g. 8"
+                    value={values.minCapacity}
+                    onChange={(event) =>
+                      updateField("minCapacity", event.target.value)
+                    }
+                    invalid={Boolean(fieldErrors.minCapacity)}
+                    aria-describedby={fieldErrors.minCapacity ? "availability-min-capacity-error" : undefined}
+                  />
+                </Field>
               </div>
 
-              <fieldset className="mt-5">
+              <fieldset
+                className="mt-5"
+                tabIndex={fieldErrors.amenities ? -1 : undefined}
+                aria-invalid={fieldErrors.amenities ? true : undefined}
+                aria-describedby={fieldErrors.amenities ? "availability-amenities-error" : undefined}
+              >
                 <legend className="mb-2.5 text-sm font-medium text-ink-soft">
                   Amenities
                 </legend>
@@ -311,20 +305,28 @@ function RoomAvailabilityPage() {
                   </p>
                 )}
 
-                <FieldError message={fieldErrors.amenities} />
+                {fieldErrors.amenities && (
+                  <p id="availability-amenities-error" className="mt-1.5 text-sm text-critical">
+                    {fieldErrors.amenities}
+                  </p>
+                )}
               </fieldset>
             </div>
 
             {exceedsLimit && maxDurationMinutes !== null ? (
               <div className="mt-4">
                 <Alert tone="caution">
-                  <span role="alert">
-                    The time you chose is longer than{" "}
-                    {describeMaxDuration(maxDurationMinutes)}. Shorten it before
-                    searching.
-                  </span>
+                  The time you chose is longer than{" "}
+                  {describeMaxDuration(maxDurationMinutes)}. Shorten it before
+                  searching.
                 </Alert>
               </div>
+            ) : null}
+
+            {formError ? (
+              <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1} className="mt-4">
+                {formError}
+              </Alert>
             ) : null}
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -341,11 +343,6 @@ function RoomAvailabilityPage() {
               </Button>
             </div>
 
-            {formError ? (
-              <div className="mt-4">
-                <Alert tone="critical">{formError}</Alert>
-              </div>
-            ) : null}
           </form>
         </CardBody>
       </Card>
@@ -366,11 +363,11 @@ function RoomAvailabilityPage() {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {result.rooms.map((room) => (
-                <Link key={room.id} to={`/rooms/${room.id}`} className="group block">
+                <Link key={room.id} to={`/rooms/${room.id}`} className="group block min-w-0">
                   <Card interactive className="h-full">
-                    <CardBody className="flex h-full flex-col gap-3">
+                    <CardBody className="flex h-full flex-col gap-3 wrap-anywhere">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-semibold text-ink transition-colors group-hover:text-brand-700">
+                        <h3 className="min-w-0 font-semibold text-ink transition-colors group-hover:text-brand-700">
                           {room.name}
                         </h3>
 

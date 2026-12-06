@@ -37,6 +37,9 @@ const LEGEND: Array<{ label: string; className: string }> = [
   { label: "Past", className: "bg-line" },
 ];
 
+// Keep each half-hour column at least 2rem wide, with room for its gap.
+const SLOT_COLUMN_REM = 2.125;
+
 /** "08:00" → "8 AM"; "13:00" → "1 PM". */
 function hourLabel(time: string): string {
   return formatTimeLabel(time).replace(":00", "");
@@ -79,7 +82,7 @@ function AvailabilityTimeline({
       </ul>
 
       <div className="overflow-x-auto pb-1">
-        <div className="min-w-[36rem]">
+        <div style={{ minWidth: `max(36rem, ${slots.length * SLOT_COLUMN_REM}rem)` }}>
           <div role="group" aria-label="Availability by half hour" className="flex gap-0.5">
             {slots.map((slot) => {
               const selected = isSelected(slot) && slot.state === "available";
@@ -96,9 +99,9 @@ function AvailabilityTimeline({
                   aria-label={label}
                   aria-pressed={slot.state === "available" ? selected : undefined}
                   title={label}
-                  className={`h-11 flex-1 rounded-[3px] transition disabled:opacity-100 ${
+                  className={`h-11 flex-1 rounded-[3px] transition focus-visible:outline-offset-[-3px] disabled:opacity-100 ${
                     selected
-                      ? "bg-brand-600 hover:bg-brand-700"
+                      ? "bg-brand-600 hover:bg-brand-700 focus-visible:outline-white"
                       : STATE_CLASSES[slot.state]
                   } ${disabled && slot.state === "available" ? "cursor-wait opacity-60" : ""}`}
                 />
@@ -111,7 +114,7 @@ function AvailabilityTimeline({
             className="mt-1.5 flex gap-0.5 text-[10px] font-medium text-ink-muted"
           >
             {slots.map((slot) => (
-              <span key={slot.start} className="flex-1 whitespace-nowrap">
+              <span key={slot.start} className="min-w-0 flex-1 whitespace-nowrap">
                 {slot.start.endsWith(":00") ? hourLabel(slot.start) : ""}
               </span>
             ))}
