@@ -109,7 +109,7 @@ export function toNewRoomRequest(values: AddRoomFormValues): NewRoomRequest {
  * and operating hours when the edit page first loads.
  */
 export function toEditRoomFormValues(
-  room: AdminRoom,
+  room: Pick<AdminRoom, keyof NewRoomRequest>,
 ): AddRoomFormValues {
   const hours: AddRoomFormValues["hours"] = {
     ...EMPTY_ADD_ROOM_FORM.hours,

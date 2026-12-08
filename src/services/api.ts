@@ -10,6 +10,7 @@ import {
 import { authHeaders } from "./authToken";
 import {
   CreateRoomError,
+  RoomDeactivationConflictError,
   RoomManagementError,
   type AdminRoom,
   type CreateRoomSuccess,
@@ -369,6 +370,17 @@ export async function deactivateRoom(
   );
 
   const body = await response.json().catch(() => null);
+
+  if (response.status === 409) {
+    throw new RoomDeactivationConflictError(
+      typeof body?.message === "string" && body.message
+        ? body.message
+        : "Deactivation is blocked. Check the room’s upcoming reservations.",
+      typeof body?.upcomingActiveReservationCount === "number"
+        ? body.upcomingActiveReservationCount
+        : undefined,
+    );
+  }
 
   if (!response.ok) {
     throw new RoomManagementError(
