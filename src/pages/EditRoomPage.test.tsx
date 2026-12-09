@@ -25,6 +25,7 @@ const existingRoom: AdminRoom = {
     monday: { open: "08:00", close: "22:00" },
   },
   isActive: true,
+  upcomingActiveReservationCount: 0,
 };
 
 function renderPage() {

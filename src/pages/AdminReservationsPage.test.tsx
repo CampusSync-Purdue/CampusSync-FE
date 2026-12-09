@@ -6,19 +6,19 @@ import AdminReservationsPage from "./AdminReservationsPage";
 import {
   cancelReservation,
   getAllReservations,
-  getRooms,
+  getAdminRooms,
 } from "../services/api";
 import type { AdminReservation } from "../types/reservation";
 
 vi.mock("../services/api", () => ({
   getAllReservations: vi.fn(),
   cancelReservation: vi.fn(),
-  getRooms: vi.fn(),
+  getAdminRooms: vi.fn(),
 }));
 
 const listMock = vi.mocked(getAllReservations);
 const cancelMock = vi.mocked(cancelReservation);
-const roomsMock = vi.mocked(getRooms);
+const roomsMock = vi.mocked(getAdminRooms);
 
 const ROOM_ID = "11111111-2222-3333-4444-555555555555";
 
@@ -65,8 +65,11 @@ beforeEach(() => {
       name: "Study Room 101",
       location: "Library",
       capacity: 8,
+      description: "",
       amenities: [],
-      openingHours: {},
+      availabilityHours: {},
+      isActive: false,
+      upcomingActiveReservationCount: 0,
     },
   ]);
 });
@@ -193,6 +196,19 @@ describe("AdminReservationsPage", () => {
       "Unable to load reservations.",
     );
     expect(document.activeElement).toBe(order);
+  });
+
+  it("keeps history for an inactive room visible and filterable", async () => {
+    listMock.mockResolvedValue([reservation({ status: "completed", timeframe: "past" })]);
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Completed", { selector: "td span" });
+    await screen.findByRole("option", { name: "Study Room 101" });
+    await user.selectOptions(screen.getByLabelText("Room"), ROOM_ID);
+
+    expect(lastQuery()).toMatchObject({ roomId: ROOM_ID });
+    expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
   });
 
   it("updates a cancelled row in place and keeps its user", async () => {

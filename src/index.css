@@ -106,7 +106,28 @@
     text-align: left;
   }
 
+  .manage-rooms-scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .manage-rooms-table {
+    min-width: 64rem;
+  }
+
+  .manage-rooms-cell-content {
+    display: block;
+    min-width: 0;
+    max-width: 16rem;
+    overflow-wrap: anywhere;
+  }
+
   @media (width < 40rem) {
+    .manage-rooms-table {
+      min-width: 0;
+    }
+
     .table-stack thead {
       position: absolute;
       width: 1px;
