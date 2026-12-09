@@ -70,9 +70,19 @@ describe("CSYNC-29 password-reset API service", () => {
 
       await expect(
         requestPasswordReset("student@example.com"),
-      ).rejects.toThrow(
-        "Too many requests. Please try again later.",
-      );
+      ).rejects.toMatchObject({
+        status: 429,
+        message: "Too many requests. Please try again later.",
+      });
+    });
+
+    it("reports rate limiting when the response has no message", async () => {
+      mockFetch(429, null);
+
+      await expect(requestPasswordReset("student@example.com")).rejects.toMatchObject({
+        status: 429,
+        message: "Too many password-reset requests. Please try again later.",
+      });
     });
 
     it("reports a network failure clearly", async () => {

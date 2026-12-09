@@ -56,9 +56,15 @@ describe("CancelReservationButton", () => {
     const user = userEvent.setup();
     renderButton();
 
-    await user.click(screen.getByRole("button", { name: /cancel reservation/i }));
+    const action = screen.getByRole("button", { name: /cancel reservation/i });
+    await user.tab();
+    expect(document.activeElement).toBe(action);
+    await user.keyboard("{Enter}");
 
     expect(screen.getByText(/this cannot be undone/i)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep it" }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Yes, cancel it" }));
     expect(cancelMock).not.toHaveBeenCalled();
   });
 
@@ -76,7 +82,7 @@ describe("CancelReservationButton", () => {
     await user.click(screen.getByRole("button", { name: /yes, cancel it/i }));
 
     await waitFor(() => expect(cancelMock).toHaveBeenCalledWith("res-1"));
-    expect(onCancelled).toHaveBeenCalledWith(cancelled);
+    expect(onCancelled).toHaveBeenCalledWith(cancelled, true);
   });
 
   it("does nothing when the administrator backs out", async () => {
@@ -84,11 +90,22 @@ describe("CancelReservationButton", () => {
     const { onCancelled } = renderButton();
 
     await user.click(screen.getByRole("button", { name: /cancel reservation/i }));
-    await user.click(screen.getByRole("button", { name: /keep it/i }));
+    await user.keyboard("{Enter}");
 
-    expect(screen.getByRole("button", { name: /cancel reservation/i })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /cancel reservation/i }));
     expect(cancelMock).not.toHaveBeenCalled();
     expect(onCancelled).not.toHaveBeenCalled();
+  });
+
+  it("dismisses confirmation with Escape and restores focus", async () => {
+    const user = userEvent.setup();
+    renderButton();
+    await user.tab();
+    await user.keyboard("{Enter}{Escape}");
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /cancel reservation/i }));
+    expect(screen.queryByRole("button", { name: "Keep it" })).toBeNull();
+    expect(cancelMock).not.toHaveBeenCalled();
   });
 
   it("is not offered for a cancelled reservation", () => {
@@ -116,9 +133,11 @@ describe("CancelReservationButton", () => {
     await user.click(screen.getByRole("button", { name: /cancel reservation/i }));
     await user.click(screen.getByRole("button", { name: /yes, cancel it/i }));
 
-    expect(
-      await screen.findByText(/only an upcoming active reservation/i),
-    ).toBeTruthy();
+    const error = await screen.findByRole("alert");
+    expect(error.textContent).toMatch(/only an upcoming active reservation/i);
+    const action = screen.getByRole("button", { name: /cancel reservation/i });
+    expect(document.activeElement).toBe(action);
+    expect(action.getAttribute("aria-describedby")).toBe(error.id);
     expect(onCancelled).not.toHaveBeenCalled();
   });
 

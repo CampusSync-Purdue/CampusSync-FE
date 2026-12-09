@@ -13,6 +13,7 @@ import { AuthLayout } from "../components/layout/AuthLayout";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { Field, TextInput } from "../components/ui/Field";
+import { useValidationFocus } from "../hooks/useValidationFocus";
 
 const SUCCESS_REDIRECT_DELAY_MS = 1200;
 
@@ -25,6 +26,7 @@ function RegisterPage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
 
   // Briefly show the confirmation, then move on to the signed-in screen.
   // The timer is cleared on unmount so it cannot navigate a dead component.
@@ -64,6 +66,7 @@ function RegisterPage() {
     if (hasValidationErrors(validationErrors)) {
       setFieldErrors(validationErrors);
       setFormError("Please correct the highlighted fields.");
+      focusValidationError();
 
       return;
     }
@@ -85,10 +88,13 @@ function RegisterPage() {
     } catch (error) {
       if (error instanceof RegistrationError) {
         setFieldErrors(error.fieldErrors);
-        setFormError(error.message);
+        if (!Object.values(error.fieldErrors).includes(error.message)) {
+          setFormError(error.message);
+        }
       } else {
         setFormError("Something went wrong. Please try again.");
       }
+      focusValidationError();
     } finally {
       setSubmitting(false);
     }
@@ -130,8 +136,12 @@ function RegisterPage() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {formError && <Alert tone="critical">{formError}</Alert>}
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-5">
+        {formError && (
+          <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1}>
+            {formError}
+          </Alert>
+        )}
 
         <Field label="Full name" htmlFor="name" error={fieldErrors.name}>
           <TextInput
@@ -165,7 +175,6 @@ function RegisterPage() {
           label="Password"
           htmlFor="password"
           error={fieldErrors.password}
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters, with an uppercase letter, a lowercase letter, and a number.`}
         >
           <TextInput
             id="password"
@@ -177,9 +186,13 @@ function RegisterPage() {
             disabled={submitting}
             invalid={Boolean(fieldErrors.password)}
             aria-describedby={
-              fieldErrors.password ? "password-error" : "password-hint"
+              fieldErrors.password ? "password-error password-hint" : "password-hint"
             }
           />
+          <p id="password-hint" className="text-sm text-ink-muted">
+            At least {PASSWORD_MIN_LENGTH} characters, with an uppercase letter,
+            a lowercase letter, and a number.
+          </p>
         </Field>
 
         <Field

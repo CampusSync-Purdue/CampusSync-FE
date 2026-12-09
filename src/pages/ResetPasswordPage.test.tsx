@@ -9,9 +9,10 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ResetPasswordPage from "./ResetPasswordPage";
-import { resetPassword } from "../services/passwordResetService";
+import { PasswordResetRequestError, resetPassword } from "../services/passwordResetService";
 
-vi.mock("../services/passwordResetService", () => ({
+vi.mock("../services/passwordResetService", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../services/passwordResetService")>(),
   resetPassword: vi.fn(),
 }));
 
@@ -163,6 +164,10 @@ describe("CSYNC-29 ResetPasswordPage", () => {
       await screen.findByText("Passwords do not match."),
     ).toBeTruthy();
 
+    const confirm = screen.getByLabelText("Confirm new password");
+    expect(confirm.getAttribute("aria-invalid")).toBe("true");
+    expect(confirm.getAttribute("aria-describedby")).toBe("confirm-password-error");
+    expect(document.activeElement).toBe(confirm);
     expect(resetMock).not.toHaveBeenCalled();
   });
 
@@ -177,7 +182,7 @@ describe("CSYNC-29 ResetPasswordPage", () => {
       "NewPassword1",
     );
 
-    await user.click(submitButton());
+    await user.keyboard("{Enter}");
 
     await waitFor(() => {
       expect(resetMock).toHaveBeenCalledTimes(1);
@@ -221,10 +226,26 @@ describe("CSYNC-29 ResetPasswordPage", () => {
 
     await user.click(submitButton());
 
-    const error = await screen.findByRole("alert");
+    const error = await screen.findByText("This password-reset link is invalid or has expired.");
+    expect(document.activeElement).toBe(error.parentElement);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Request a new link" }));
+    expect(screen.getByLabelText("New password", { exact: true }).hasAttribute("aria-invalid")).toBe(false);
+  });
 
-    expect(error.textContent).toContain(
-      "This password-reset link is invalid or has expired.",
+  it("focuses a new password rejected by the backend and keeps its guidance", async () => {
+    const user = userEvent.setup();
+    resetMock.mockRejectedValueOnce(
+      new PasswordResetRequestError("Password must be at least 16 characters.", 400),
     );
+    renderPage();
+    await fillPasswordForm(user, "NewPassword1", "NewPassword1");
+    await user.click(submitButton());
+
+    await screen.findByText("Password must be at least 16 characters.");
+    const password = screen.getByLabelText("New password", { exact: true });
+    expect(password.getAttribute("aria-invalid")).toBe("true");
+    expect(password.getAttribute("aria-describedby")).toBe("new-password-error new-password-hint");
+    expect(document.activeElement).toBe(password);
   });
 });

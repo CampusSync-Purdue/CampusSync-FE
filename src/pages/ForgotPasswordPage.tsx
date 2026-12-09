@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
+  INVALID_RESET_EMAIL_MESSAGE,
   PASSWORD_RESET_REQUEST_MESSAGE,
+  PasswordResetRequestError,
   requestPasswordReset,
 } from "../services/passwordResetService";
 import { EMAIL_MAX_LENGTH } from "../validation/registerValidation";
@@ -9,41 +11,55 @@ import { AuthLayout } from "../components/layout/AuthLayout";
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Field, TextInput } from "../components/ui/Field";
+import { useValidationFocus } from "../hooks/useValidationFocus";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [requestError, setRequestError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const normalizedEmail = email.trim();
+    setRequestError("");
 
     if (
       !normalizedEmail ||
       normalizedEmail.length > EMAIL_MAX_LENGTH ||
       !EMAIL_PATTERN.test(normalizedEmail)
     ) {
-      setError("Enter a valid email address.");
+      setEmailError(INVALID_RESET_EMAIL_MESSAGE);
+      focusValidationError();
       return;
     }
 
-    setError("");
+    setEmailError("");
     setIsSubmitting(true);
 
     try {
       await requestPasswordReset(normalizedEmail);
       setIsSubmitted(true);
     } catch (caughtError: unknown) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Unable to request a password reset. Please try again.",
-      );
+      if (
+        caughtError instanceof PasswordResetRequestError &&
+        caughtError.status === 400 &&
+        caughtError.message === INVALID_RESET_EMAIL_MESSAGE
+      ) {
+        setEmailError(caughtError.message);
+      } else {
+        setRequestError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Unable to request a password reset. Please try again.",
+        );
+      }
+      focusValidationError();
     } finally {
       setIsSubmitting(false);
     }
@@ -84,8 +100,8 @@ function ForgotPasswordPage() {
           </ButtonLink>
         </div>
       ) : (
-        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-          <Field label="Email address" htmlFor="reset-email">
+        <form ref={formRef} className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <Field label="Email address" htmlFor="reset-email" error={emailError}>
             <TextInput
               id="reset-email"
               name="email"
@@ -94,19 +110,20 @@ function ForgotPasswordPage() {
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
-                setError("");
+                setEmailError("");
+                setRequestError("");
               }}
               disabled={isSubmitting}
               maxLength={EMAIL_MAX_LENGTH}
               placeholder="you@school.edu"
-              invalid={Boolean(error)}
-              aria-describedby={error ? "reset-email-error" : undefined}
+              invalid={Boolean(emailError)}
+              aria-describedby={emailError ? "reset-email-error" : undefined}
             />
           </Field>
 
-          {error && (
-            <Alert tone="critical">
-              <span id="reset-email-error">{error}</span>
+          {requestError && (
+            <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1}>
+              {requestError}
             </Alert>
           )}
 

@@ -4,35 +4,17 @@ import {
   toNewRoomRequest,
   validateAddRoomForm,
 } from "../validation/roomValidation";
-import TimeSelect from "../components/common/TimeSelect";
+import { RoomFormFields } from "../components/rooms/RoomFormFields";
+import { Alert } from "../components/ui/Alert";
+import { useValidationFocus } from "../hooks/useValidationFocus";
 import { PageHeader } from "../components/ui/PageHeader";
 import {
   CreateRoomError,
   EMPTY_ADD_ROOM_FORM,
-  WEEKDAYS,
   type AddRoomFieldErrors,
   type AddRoomFormValues,
   type Weekday,
 } from "../types/adminRoom";
-
-const FIELD_CLASSES =
-  "w-full rounded-control border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted";
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p role="alert" className="mt-1.5 text-sm text-critical">
-      {message}
-    </p>
-  );
-}
-
-function dayLabel(day: Weekday): string {
-  return day.charAt(0).toUpperCase() + day.slice(1);
-}
 
 /**
  * Add a room (US-13).
@@ -48,6 +30,7 @@ function AddRoomPage() {
   const [formError, setFormError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
 
   function updateField(
     field: Exclude<keyof AddRoomFormValues, "hours">,
@@ -76,7 +59,7 @@ function AddRoomPage() {
       setFieldErrors(errors);
       setFormError("");
       setSuccessMessage("");
-
+      focusValidationError();
       return;
     }
 
@@ -95,10 +78,13 @@ function AddRoomPage() {
 
       if (error instanceof CreateRoomError) {
         setFieldErrors(error.fieldErrors);
-        setFormError(error.message);
+        if (!Object.values(error.fieldErrors).includes(error.message)) {
+          setFormError(error.message);
+        }
       } else {
         setFormError("Unable to create the room. Please try again.");
       }
+      focusValidationError();
     } finally {
       setSaving(false);
     }
@@ -113,169 +99,24 @@ function AddRoomPage() {
       />
 
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         noValidate
         aria-label="Add a room"
         className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
       >
-        <div className="mb-4">
-          <label htmlFor="room-name" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Name
-          </label>
+        <RoomFormFields
+          values={values}
+          errors={fieldErrors}
+          onFieldChange={updateField}
+          onDayChange={updateDay}
+        />
 
-          <input
-            id="room-name"
-            name="name"
-            type="text"
-            value={values.name}
-            onChange={(event) => updateField("name", event.target.value)}
-            aria-invalid={Boolean(fieldErrors.name)}
-            className={FIELD_CLASSES}
-          />
-
-          <FieldError message={fieldErrors.name} />
-        </div>
-
-        <div className="mb-4">
-          <label
-            htmlFor="room-location"
-            className="mb-1.5 block text-sm font-medium text-ink-soft"
-          >
-            Location
-          </label>
-
-          <input
-            id="room-location"
-            name="location"
-            type="text"
-            value={values.location}
-            onChange={(event) => updateField("location", event.target.value)}
-            aria-invalid={Boolean(fieldErrors.location)}
-            className={FIELD_CLASSES}
-          />
-
-          <FieldError message={fieldErrors.location} />
-        </div>
-
-        <div className="mb-4">
-          <label
-            htmlFor="room-capacity"
-            className="mb-1.5 block text-sm font-medium text-ink-soft"
-          >
-            Capacity
-          </label>
-
-          <input
-            id="room-capacity"
-            name="capacity"
-            type="number"
-            min={1}
-            value={values.capacity}
-            onChange={(event) => updateField("capacity", event.target.value)}
-            aria-invalid={Boolean(fieldErrors.capacity)}
-            className={FIELD_CLASSES}
-          />
-
-          <FieldError message={fieldErrors.capacity} />
-        </div>
-
-        <div className="mb-4">
-          <label
-            htmlFor="room-description"
-            className="mb-1.5 block text-sm font-medium text-ink-soft"
-          >
-            Description <span className="font-normal text-ink-muted">(optional)</span>
-          </label>
-
-          <textarea
-            id="room-description"
-            name="description"
-            rows={3}
-            value={values.description}
-            onChange={(event) => updateField("description", event.target.value)}
-            aria-invalid={Boolean(fieldErrors.description)}
-            className={FIELD_CLASSES}
-          />
-
-          <FieldError message={fieldErrors.description} />
-        </div>
-
-        <div className="mb-6">
-          <label
-            htmlFor="room-amenities"
-            className="mb-1.5 block text-sm font-medium text-ink-soft"
-          >
-            Amenities <span className="font-normal text-ink-muted">(comma separated, optional)</span>
-          </label>
-
-          <input
-            id="room-amenities"
-            name="amenities"
-            type="text"
-            value={values.amenities}
-            onChange={(event) => updateField("amenities", event.target.value)}
-            placeholder="WiFi, Whiteboard"
-            className={FIELD_CLASSES}
-          />
-
-          <FieldError message={fieldErrors.amenities} />
-        </div>
-
-        <fieldset className="mb-6">
-          <legend className="mb-2 text-sm font-medium text-ink-soft">
-            Operating hours
-          </legend>
-
-          <p className="mb-3 text-sm text-ink-muted">
-            Choose the days this room opens. Times are campus local time.
-          </p>
-
-          <div className="space-y-2">
-            {WEEKDAYS.map((day) => (
-              <div key={day} className="flex flex-wrap items-center gap-3">
-                <label className="flex w-36 items-center gap-2 text-sm text-ink-soft">
-                  <input
-                    type="checkbox"
-                    checked={values.hours[day].enabled}
-                    onChange={(event) =>
-                      updateDay(day, { enabled: event.target.checked })
-                    }
-                    aria-label={`Open on ${dayLabel(day)}`}
-                  />
-                  {dayLabel(day)}
-                </label>
-
-                <label className="sr-only" htmlFor={`${day}-open`}>
-                  {dayLabel(day)} opening time
-                </label>
-
-                <TimeSelect
-                  id={`${day}-open`}
-                  value={values.hours[day].open}
-                  disabled={!values.hours[day].enabled}
-                  onChange={(value) => updateDay(day, { open: value })}
-                  className="rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-ink transition-colors focus:border-brand-500 focus:outline-none disabled:bg-canvas disabled:text-ink-muted"
-                />
-
-                <span className="font-normal text-ink-muted">to</span>
-
-                <label className="sr-only" htmlFor={`${day}-close`}>
-                  {dayLabel(day)} closing time
-                </label>
-
-                <TimeSelect
-                  id={`${day}-close`}
-                  value={values.hours[day].close}
-                  disabled={!values.hours[day].enabled}
-                  onChange={(value) => updateDay(day, { close: value })}
-                  className="rounded-control border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-ink transition-colors focus:border-brand-500 focus:outline-none disabled:bg-canvas disabled:text-ink-muted"
-                />
-              </div>
-            ))}
-          </div>
-
-          <FieldError message={fieldErrors.availabilityHours} />
-        </fieldset>
+        {formError && (
+          <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1} className="mb-4">
+            {formError}
+          </Alert>
+        )}
 
         <button
           type="submit"
@@ -288,12 +129,6 @@ function AddRoomPage() {
         {successMessage ? (
           <p role="status" className="mt-4 text-sm font-medium text-positive">
             {successMessage}
-          </p>
-        ) : null}
-
-        {formError ? (
-          <p role="alert" className="mt-4 text-sm font-medium text-critical">
-            {formError}
           </p>
         ) : null}
       </form>

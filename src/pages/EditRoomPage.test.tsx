@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EditRoomPage from "./EditRoomPage";
 import { getAdminRoomById, updateRoom } from "../services/api";
-import type { AdminRoom } from "../types/adminRoom";
+import { RoomManagementError, type AdminRoom } from "../types/adminRoom";
 
 vi.mock("../services/api", () => ({
   getAdminRoomById: vi.fn(),
@@ -113,11 +113,38 @@ describe("EditRoomPage", () => {
       screen.getByRole("button", { name: "Save Changes" }),
     );
 
-    expect(
-      await screen.findByText(/a room name is required/i),
-    ).toBeTruthy();
+    expect(screen.getByRole("textbox", {
+      name: "Name",
+      description: "A room name is required.",
+    })).toBe(nameInput);
+    expect(nameInput.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(nameInput);
 
     expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("focuses operating hours when the backend rejects the schedule", async () => {
+    const user = userEvent.setup();
+    updateMock.mockRejectedValueOnce(
+      new RoomManagementError("Please correct the highlighted fields.", {
+        availabilityHours: "Monday closing time must be after opening time.",
+      }),
+    );
+    renderPage();
+    await screen.findByDisplayValue(existingRoom.name);
+    const closeTime = screen.getByRole("combobox", { name: /monday closing time/i });
+    await user.selectOptions(closeTime, "07:00");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    const hours = await screen.findByRole("group", {
+      name: "Operating hours",
+      description: /Monday closing time must be after opening time/,
+    });
+    expect(hours.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(hours);
+    expect(closeTime).toHaveProperty("value", "07:00");
+    await user.selectOptions(closeTime, "20:00");
+    expect(hours.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("shows an error if the room cannot be loaded", async () => {

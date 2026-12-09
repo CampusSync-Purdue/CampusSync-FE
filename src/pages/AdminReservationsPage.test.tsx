@@ -80,15 +80,16 @@ describe("AdminReservationsPage", () => {
     renderPage();
 
     expect(screen.getByRole("status").textContent).toMatch(/loading/i);
-    await screen.findByRole("table");
-    expect(screen.queryByRole("status")).toBeNull();
+    await screen.findByText("Ada Lovelace");
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("lists the reserving user, room, date, time, and status", async () => {
     listMock.mockResolvedValue([reservation()]);
     renderPage();
 
-    const table = await screen.findByRole("table");
+    await screen.findByText("Ada Lovelace");
+    const table = screen.getByRole("table");
     const row = within(table).getAllByRole("row")[1];
 
     expect(within(row).getByText("Ada Lovelace")).toBeTruthy();
@@ -141,26 +142,60 @@ describe("AdminReservationsPage", () => {
     listMock.mockResolvedValue([reservation()]);
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("table");
+    await screen.findByText("Ada Lovelace");
 
-    const roomHeader = screen.getByRole("columnheader", { name: /room/i });
-    await user.click(within(roomHeader).getByRole("button"));
+    const roomButton = within(screen.getByRole("table")).getByRole("button", {
+      name: "Room",
+    });
+    await user.click(roomButton);
     expect(lastQuery()).toMatchObject({ sort: "room", order: "asc" });
+    expect(document.activeElement).toBe(roomButton);
 
-    await screen.findByRole("table");
-    const sortedHeader = screen.getByRole("columnheader", { name: /room/i });
-    expect(sortedHeader.getAttribute("aria-sort")).toBe("ascending");
+    const sortedHeader = roomButton.closest("th");
+    expect(sortedHeader?.getAttribute("aria-sort")).toBe("ascending");
 
-    await user.click(within(sortedHeader).getByRole("button"));
+    await user.keyboard("{Enter}");
     expect(lastQuery()).toMatchObject({ sort: "room", order: "desc" });
 
-    await screen.findByRole("table");
     await user.click(
-      within(screen.getByRole("columnheader", { name: /status/i })).getByRole(
-        "button",
-      ),
+      within(screen.getByRole("table")).getByRole("button", { name: "Status" }),
     );
     expect(lastQuery()).toMatchObject({ sort: "status", order: "asc" });
+  });
+
+  it("reaches mobile sorting by keyboard and preserves filters and focus during sorting", async () => {
+    listMock.mockResolvedValue([reservation()]);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Ada Lovelace");
+
+    const status = screen.getByRole("combobox", { name: "Status" });
+    status.focus();
+    await user.tab();
+    const sort = screen.getByRole("combobox", { name: "Sort by" });
+    expect(document.activeElement).toBe(sort);
+    await user.tab();
+    const order = screen.getByRole("combobox", { name: "Sort order" });
+    expect(document.activeElement).toBe(order);
+
+    await user.selectOptions(status, "active");
+    await user.selectOptions(sort, "room");
+    expect(lastQuery()).toEqual({
+      date: "",
+      roomId: "",
+      status: "active",
+      sort: "room",
+      order: "asc",
+    });
+    expect(document.activeElement).toBe(sort);
+
+    listMock.mockRejectedValueOnce(new Error("Unable to load reservations."));
+    await user.selectOptions(order, "desc");
+    expect(lastQuery()).toMatchObject({ sort: "room", order: "desc" });
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Unable to load reservations.",
+    );
+    expect(document.activeElement).toBe(order);
   });
 
   it("keeps history for an inactive room visible and filterable", async () => {
@@ -191,6 +226,7 @@ describe("AdminReservationsPage", () => {
 
     const row = screen.getAllByRole("row")[1];
     expect(await within(row).findByText("Cancelled")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("table"));
     expect(within(row).getByText("Ada Lovelace")).toBeTruthy();
     expect(
       within(row).queryByRole("button", { name: /cancel reservation/i }),
@@ -218,8 +254,60 @@ describe("AdminReservationsPage", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/please correct the reservation filters/i);
 
-    await user.click(within(alert).getByRole("button", { name: /try again/i }));
-    expect(await screen.findByRole("table")).toBeTruthy();
+    within(alert).getByRole("button", { name: /try again/i }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("table"));
+  });
+
+  it("keeps keyboard focus on loading feedback and returns it to retry after another failure", async () => {
+    let rejectRetry!: (error: Error) => void;
+    listMock.mockRejectedValueOnce(new Error("Request failed."));
+    listMock.mockImplementationOnce(() => new Promise((_, reject) => {
+      rejectRetry = reject;
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    (await screen.findByRole("button", { name: "Try again" })).focus();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByText("Loading reservations..."));
+
+    rejectRetry(new Error("Still unavailable."));
+    await screen.findByText("Still unavailable.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Try again" }));
+  });
+
+  it("leaves focus where the user moved it during a retry", async () => {
+    let resolveRetry!: (rows: AdminReservation[]) => void;
+    listMock.mockRejectedValueOnce(new Error("Request failed."));
+    listMock.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveRetry = resolve;
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    (await screen.findByRole("button", { name: "Try again" })).focus();
+    await user.keyboard("{Enter}");
+    const roomFilter = screen.getByRole("combobox", { name: "Room" });
+    await user.click(roomFilter);
+
+    resolveRetry([reservation()]);
+    await screen.findByText("Ada Lovelace");
+    expect(document.activeElement).toBe(roomFilter);
+  });
+
+  it("focuses the empty results when a retry succeeds without reservations", async () => {
+    listMock.mockRejectedValueOnce(new Error("Request failed."));
+    listMock.mockResolvedValueOnce([]);
+    const user = userEvent.setup();
+    renderPage();
+
+    (await screen.findByRole("button", { name: "Try again" })).focus();
+    await user.keyboard("{Enter}");
+    const message = await screen.findByText("There are no reservations yet.");
+    expect(document.activeElement?.contains(message)).toBe(true);
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
   });
 
   it("still lists reservations when rooms cannot be loaded", async () => {
@@ -227,7 +315,7 @@ describe("AdminReservationsPage", () => {
     listMock.mockResolvedValue([reservation()]);
     renderPage();
 
-    expect(await screen.findByRole("table")).toBeTruthy();
+    expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
     expect(
       within(screen.getByLabelText("Room")).getAllByRole("option"),
     ).toHaveLength(1);

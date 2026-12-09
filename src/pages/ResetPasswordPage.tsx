@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { resetPassword } from "../services/passwordResetService";
+import { PasswordResetRequestError, resetPassword } from "../services/passwordResetService";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -9,6 +9,7 @@ import { AuthLayout } from "../components/layout/AuthLayout";
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Field, TextInput } from "../components/ui/Field";
+import { useValidationFocus } from "../hooks/useValidationFocus";
 
 type PasswordFieldErrors = {
   newPassword?: string;
@@ -16,6 +17,7 @@ type PasswordFieldErrors = {
 };
 
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/;
+const EXPIRED_LINK_MESSAGE = "This password-reset link is invalid or has expired.";
 
 function validatePassword(
   newPassword: string,
@@ -64,6 +66,7 @@ function ResetPasswordPage() {
   const [requestError, setRequestError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessful, setIsSuccessful] = useState(false);
+  const { formRef, errorSummaryRef, focusValidationError } = useValidationFocus();
 
   const hasValidTokenFormat = TOKEN_PATTERN.test(token);
 
@@ -83,14 +86,15 @@ function ResetPasswordPage() {
     }
 
     const errors = validatePassword(newPassword, confirmPassword);
+    setRequestError("");
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      focusValidationError();
       return;
     }
 
     setFieldErrors({});
-    setRequestError("");
     setIsSubmitting(true);
 
     try {
@@ -105,11 +109,22 @@ function ResetPasswordPage() {
       setConfirmPassword("");
       setIsSuccessful(true);
     } catch (caughtError: unknown) {
-      setRequestError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Unable to reset your password. Please try again.",
-      );
+      const message = caughtError instanceof Error
+        ? caughtError.message
+        : "Unable to reset your password. Please try again.";
+
+      if (caughtError instanceof PasswordResetRequestError && caughtError.status === 400) {
+        if (message === "The password and confirmation do not match.") {
+          setFieldErrors({ confirmPassword: message });
+        } else if (message === "Password is required." || message.startsWith("Password must ")) {
+          setFieldErrors({ newPassword: message });
+        } else {
+          setRequestError(message);
+        }
+      } else {
+        setRequestError(message);
+      }
+      focusValidationError();
     } finally {
       setIsSubmitting(false);
     }
@@ -164,12 +179,12 @@ function ResetPasswordPage() {
         </div>
       ) : (
         <>
-          <p className="-mt-3 mb-6 text-xs leading-5 text-ink-muted">
+          <p id="new-password-hint" className="-mt-3 mb-6 text-xs leading-5 text-ink-muted">
             Use {PASSWORD_MIN_LENGTH}\u2013{PASSWORD_MAX_LENGTH} characters,
             including uppercase and lowercase letters and at least one number.
           </p>
 
-          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <form ref={formRef} className="space-y-5" onSubmit={handleSubmit} noValidate>
             <Field
               label="New password"
               htmlFor="new-password"
@@ -192,7 +207,9 @@ function ResetPasswordPage() {
                 disabled={isSubmitting}
                 invalid={Boolean(fieldErrors.newPassword)}
                 aria-describedby={
-                  fieldErrors.newPassword ? "new-password-error" : undefined
+                  fieldErrors.newPassword
+                    ? "new-password-error new-password-hint"
+                    : "new-password-hint"
                 }
                 placeholder="Enter a new password"
               />
@@ -228,7 +245,16 @@ function ResetPasswordPage() {
               />
             </Field>
 
-            {requestError && <Alert tone="critical">{requestError}</Alert>}
+            {requestError && (
+              <Alert tone="critical" ref={errorSummaryRef} tabIndex={-1}>
+                <p>{requestError}</p>
+                {requestError === EXPIRED_LINK_MESSAGE && (
+                  <Link to="/forgot-password" className="mt-2 inline-block underline">
+                    Request a new link
+                  </Link>
+                )}
+              </Alert>
+            )}
 
             <Button type="submit" disabled={isSubmitting} className="w-full">
               {isSubmitting ? "Resetting password..." : "Reset password"}

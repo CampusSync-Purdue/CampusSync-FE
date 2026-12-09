@@ -3,18 +3,18 @@ import { Link } from "react-router-dom";
 import { Alert } from "../components/ui/Alert";
 import { ButtonLink } from "../components/ui/Button";
 import { Card, CardBody } from "../components/ui/Card";
-import { EmptyState, Skeleton } from "../components/ui/EmptyState";
+import { EmptyState, LoadingMessage, Skeleton } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { getRooms } from "../services/api";
 import type { Room } from "../types/room";
 
 function RoomCard({ room }: { room: Room }) {
   return (
-    <Link to={`/rooms/${room.id}`} className="group block">
+    <Link to={`/rooms/${room.id}`} className="group block min-w-0">
       <Card interactive className="h-full">
-        <CardBody className="flex h-full flex-col gap-3">
+        <CardBody className="flex h-full flex-col gap-3 wrap-anywhere">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-semibold text-ink transition-colors group-hover:text-brand-700">
+            <h2 className="min-w-0 font-semibold text-ink transition-colors group-hover:text-brand-700">
               {room.name}
             </h2>
 
@@ -37,7 +37,7 @@ function RoomCard({ room }: { room: Room }) {
               <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
               <circle cx="12" cy="10" r="2.5" />
             </svg>
-            {room.location}
+            <span className="min-w-0">{room.location}</span>
           </p>
 
           {room.amenities.length > 0 ? (
@@ -92,10 +92,13 @@ function RoomsPage() {
       />
 
       {loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-40" />
-          <Skeleton className="h-40" />
-          <Skeleton className="h-40" />
+        <div className="space-y-3">
+          <LoadingMessage>Loading rooms...</LoadingMessage>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-40" />
+            <Skeleton className="h-40" />
+            <Skeleton className="h-40" />
+          </div>
         </div>
       ) : error ? (
         <Alert tone="critical">{error}</Alert>

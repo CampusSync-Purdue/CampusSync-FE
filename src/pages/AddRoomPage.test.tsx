@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -130,7 +130,12 @@ describe("AddRoomPage", () => {
     await openMonday(user);
     await submit(user);
 
-    expect(await screen.findByText(/a room name is required/i)).toBeTruthy();
+    const name = await screen.findByRole("textbox", {
+      name: "Name",
+      description: "A room name is required.",
+    });
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(name);
     expect(createMock).not.toHaveBeenCalled();
   });
 
@@ -165,9 +170,14 @@ describe("AddRoomPage", () => {
     await fillRequiredFields(user);
     await submit(user);
 
-    expect(
-      await screen.findByText(/at least one day/i),
-    ).toBeTruthy();
+    const hours = await screen.findByRole("group", {
+      name: "Operating hours",
+      description: /at least one day.*campus local time/i,
+    });
+    expect(hours.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(hours);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Open on Monday" }));
     expect(createMock).not.toHaveBeenCalled();
   });
 
@@ -175,23 +185,26 @@ describe("AddRoomPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByLabelText("Monday opening time")).toHaveProperty(
+    expect(screen.getByRole("combobox", { name: /monday opening time/i })).toHaveProperty(
       "disabled",
       true,
     );
 
     await openMonday(user);
 
-    expect(screen.getByLabelText("Monday opening time")).toHaveProperty(
+    expect(screen.getByRole("combobox", { name: /monday opening time/i })).toHaveProperty(
       "disabled",
       false,
     );
+    const closing = screen.getByRole("combobox", { name: /monday closing time/i });
+    expect(closing).toHaveProperty("value", "22:00");
+    expect(within(closing).getByRole("option", { name: "10:00 PM" })).toHaveProperty("selected", true);
   });
 
   it("shows the backend's field message when it rejects the room", async () => {
     createMock.mockRejectedValue(
       new CreateRoomError("Please correct the highlighted fields.", {
-        name: "A room with this name already exists.",
+        amenities: "Choose fewer amenities.",
       }),
     );
 
@@ -202,9 +215,15 @@ describe("AddRoomPage", () => {
     await openMonday(user);
     await submit(user);
 
-    expect(
-      await screen.findByText(/a room with this name already exists/i),
-    ).toBeTruthy();
+    const amenities = await screen.findByRole("textbox", {
+      name: /amenities/i,
+      description: "Choose fewer amenities.",
+    });
+    expect(amenities.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(amenities);
+    await user.type(amenities, "WiFi");
+    expect(amenities.hasAttribute("aria-invalid")).toBe(false);
+    expect(amenities.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("shows an error when creation fails unexpectedly", async () => {
@@ -217,6 +236,8 @@ describe("AddRoomPage", () => {
     await openMonday(user);
     await submit(user);
 
-    expect(await screen.findByText(/unable to create the room/i)).toBeTruthy();
+    expect(document.activeElement).toBe(await screen.findByText(/unable to create the room/i));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add room" }));
   });
 });

@@ -7,12 +7,12 @@ import ForgotPasswordPage from "./ForgotPasswordPage";
 import {
   requestPasswordReset,
   PASSWORD_RESET_REQUEST_MESSAGE,
+  PasswordResetRequestError,
 } from "../services/passwordResetService";
 
-vi.mock("../services/passwordResetService", () => ({
+vi.mock("../services/passwordResetService", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../services/passwordResetService")>(),
   requestPasswordReset: vi.fn(),
-  PASSWORD_RESET_REQUEST_MESSAGE:
-    "If an account with that email address exists, you will receive password-reset instructions.",
 }));
 
 const requestMock = vi.mocked(requestPasswordReset);
@@ -75,11 +75,14 @@ describe("CSYNC-29 ForgotPasswordPage", () => {
       "not-an-email",
     );
 
-    await user.click(submitButton());
+    await user.keyboard("{Enter}");
 
-    expect(
-      await screen.findByText("Enter a valid email address."),
-    ).toBeTruthy();
+    const email = screen.getByRole("textbox", {
+      name: "Email address",
+      description: "Enter a valid email address.",
+    });
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(email);
 
     expect(requestMock).not.toHaveBeenCalled();
   });
@@ -128,13 +131,29 @@ describe("CSYNC-29 ForgotPasswordPage", () => {
     ).toBeTruthy();
   });
 
-  it("displays an error when the request fails", async () => {
+  it("focuses the email when the backend rejects its format", async () => {
     const user = userEvent.setup();
-
     requestMock.mockRejectedValueOnce(
-      new Error("Unable to reach the server."),
+      new PasswordResetRequestError("Enter a valid email address.", 400),
     );
+    renderPage();
+    await user.type(screen.getByLabelText("Email address"), "student@example.com{Enter}");
 
+    const email = await screen.findByRole("textbox", {
+      name: "Email address",
+      description: "Enter a valid email address.",
+    });
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(email);
+  });
+
+  it.each([
+    new Error("Unable to reach the server."),
+    new PasswordResetRequestError("Too many password-reset requests. Please try again later.", 429),
+    new PasswordResetRequestError("Unable to complete your request. Please try again.", 500),
+  ])("focuses the request failure without marking email invalid (%s)", async (failure) => {
+    const user = userEvent.setup();
+    requestMock.mockRejectedValueOnce(failure);
     renderPage();
 
     await user.type(
@@ -144,11 +163,9 @@ describe("CSYNC-29 ForgotPasswordPage", () => {
 
     await user.click(submitButton());
 
-    const error = await screen.findByRole("alert");
-
-    expect(error.textContent).toContain(
-      "Unable to reach the server.",
-    );
+    const error = await screen.findByText(failure.message);
+    expect(document.activeElement).toBe(error);
+    expect(screen.getByLabelText("Email address").hasAttribute("aria-invalid")).toBe(false);
 
     expect(
       screen.getByRole("heading", {

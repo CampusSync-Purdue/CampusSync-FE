@@ -114,6 +114,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getAvailabilityMock.mockReset();
 
   getRoomsMock.mockResolvedValue([room]);
   getRulesMock.mockResolvedValue({
@@ -140,6 +141,13 @@ beforeEach(() => {
 });
 
 describe("RoomDetailsPage booking refresh (CSYNC-18)", () => {
+  it("provides loading feedback before rendering the room", async () => {
+    renderPage();
+    expect(screen.getByRole("status").textContent).toBe("Loading room details...");
+    await screen.findByRole("heading", { name: room.name });
+    expect(screen.queryByText("Loading room details...")).toBeNull();
+  });
+
   it("restores the booking date and reloads availability after success", async () => {
     const user = userEvent.setup();
 
@@ -183,20 +191,18 @@ describe("RoomDetailsPage booking refresh (CSYNC-18)", () => {
     );
 
     // Confirm that booking succeeded.
-    expect(
-      await screen.findByRole("heading", {
-        name: "Booking confirmed",
-      }),
-    ).toBeTruthy();
+    const confirmation = await screen.findByRole("heading", {
+      name: "Booking confirmed",
+    });
+    expect(document.activeElement).toBe(confirmation);
 
     expect(createReservationMock).toHaveBeenCalledTimes(1);
 
     // Reopen the form for another reservation.
-    await user.click(
-      screen.getByRole("button", {
-        name: "Book another time",
-      }),
-    );
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Book another time" }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Book this room" }));
 
     // CSYNC-18: The previous date should still be selected.
     const dateInput = screen.getByLabelText(
