@@ -66,6 +66,7 @@ async function authenticatedRequest<T>(
   const body = (await response.json().catch(() => null)) as {
     message?: unknown;
     errors?: unknown;
+    conflict?: unknown;
   } | null;
 
   if (!response.ok) {
@@ -74,10 +75,16 @@ async function authenticatedRequest<T>(
         ? body.message
         : fallbackMessage;
 
+    const conflict =
+      body?.conflict === "room" || body?.conflict === "user"
+        ? body.conflict
+        : undefined;
+
     throw new ReservationError(
       message,
       response.status,
       readFieldErrors(body?.errors),
+      conflict,
     );
   }
 

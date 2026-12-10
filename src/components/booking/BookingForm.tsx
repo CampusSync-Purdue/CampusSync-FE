@@ -300,14 +300,21 @@ function BookingForm({ room, onBooked, initialDate = "", headingRef }: BookingFo
       if (error instanceof ReservationError) {
         // Keep the form values so the user can adjust the time and retry.
         setFieldErrors(error.fieldErrors);
+        const userConflict = error.status === 409 && error.conflict === "user";
+        const roomConflict = error.status === 409 && !userConflict;
+
         setFormError(
-          error.status === 409
-            ? "That time is no longer available. Choose a different time."
-            : error.message,
+          userConflict
+            ? "You already have another booking during that time. Choose a different time, or cancel the other booking in My bookings."
+            : roomConflict
+              ? "That time is no longer available. Choose a different time."
+              : error.message,
         );
 
-        if (error.status === 409) {
+        if (roomConflict) {
           // Someone else just booked it: show the new red blocks, keep the selection.
+          // A clash with the user's own booking in another room leaves this
+          // room free, so there is nothing new to show.
           void loadAvailability(values.date, { prune: false });
         }
       } else {

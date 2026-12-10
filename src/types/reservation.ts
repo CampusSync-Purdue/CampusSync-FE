@@ -107,16 +107,23 @@ export type ReservationFieldErrors = Partial<
 export class ReservationError extends Error {
   readonly status: number;
   readonly fieldErrors: ReservationFieldErrors;
+  /**
+   * On a 409, what the booking clashed with: another booking for the room, or
+   * one of the user's own bookings in another room.
+   */
+  readonly conflict?: "room" | "user";
 
   constructor(
     message: string,
     status: number,
     fieldErrors: ReservationFieldErrors = {},
+    conflict?: "room" | "user",
   ) {
     super(message);
     this.name = "ReservationError";
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.conflict = conflict;
   }
 }
 

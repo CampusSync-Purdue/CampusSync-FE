@@ -77,6 +77,27 @@ describe("createReservation", () => {
     expect(error.status).toBe(409);
     expect(error.message).toBe("This room is already booked.");
     expect(error.fieldErrors).toEqual({ startTime: "This room is already booked." });
+    expect(error.conflict).toBeUndefined();
+  });
+
+  it("carries what a 409 conflicted with", async () => {
+    mockFetch(409, {
+      message: "You already have a booking during that time.",
+      conflict: "user",
+    });
+
+    const error = await captureError(createReservation(payload));
+
+    expect(error.status).toBe(409);
+    expect(error.conflict).toBe("user");
+  });
+
+  it("ignores an unknown conflict value", async () => {
+    mockFetch(409, { message: "Conflict.", conflict: "something-else" });
+
+    const error = await captureError(createReservation(payload));
+
+    expect(error.conflict).toBeUndefined();
   });
 
   it("reports network failures with status 0", async () => {
