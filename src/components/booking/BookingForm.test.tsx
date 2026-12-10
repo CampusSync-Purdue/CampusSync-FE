@@ -392,6 +392,28 @@ describe("BookingForm", () => {
     await waitFor(() => expect(getRoomAvailabilityMock).toHaveBeenCalledTimes(2));
   });
 
+  it("explains a clash with the user's own booking in another room", async () => {
+    const user = userEvent.setup();
+    const message = "You already have a booking during that time. Choose a different time.";
+    createReservationMock.mockRejectedValue(
+      new ReservationError(message, 409, { startTime: message }, "user"),
+    );
+    renderForm();
+
+    await fillValidBooking(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByText(
+      "You already have another booking during that time. Choose a different time, or cancel the other booking in My bookings.",
+    )).toBeTruthy();
+    expect(screen.queryByText(
+      "That time is no longer available. Choose a different time.",
+    )).toBeNull();
+    expect((screen.getByLabelText("Start time") as HTMLSelectElement).value).toBe("10:00");
+    // This room is still free, so availability is not reloaded.
+    expect(getRoomAvailabilityMock).toHaveBeenCalledTimes(1);
+  });
+
   it("signs out and returns to login when the session has expired", async () => {
     const user = userEvent.setup();
     createReservationMock.mockRejectedValue(new ReservationError("Session expired.", 401));
